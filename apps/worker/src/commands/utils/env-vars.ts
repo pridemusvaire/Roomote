@@ -78,7 +78,7 @@ export function isValidEnvVarName(name: string): boolean {
  */
 function buildExportLines(
   envVars: Record<string, string>,
-  omittableNames: ReadonlySet<string>,
+  omittableNames: ReadonlySet<string> = new Set(),
 ): string[] {
   const lines: string[] = [];
   const omittableLines: string[] = [];

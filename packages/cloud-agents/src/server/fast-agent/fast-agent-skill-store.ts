@@ -44,6 +44,7 @@ export const FAST_AGENT_PACKAGED_SKILL_NAMES = [
   'triage-better-stack',
   'triage-sentry',
   'update-dependencies',
+  'verify-on-device',
   'zero',
 ] as const;
 

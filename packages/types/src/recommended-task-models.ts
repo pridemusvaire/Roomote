@@ -50,9 +50,11 @@ export const RECOMMENDED_TASK_MODELS = [
     family: 'Sonnet',
   },
   { id: 'gpt-6-astra', displayName: 'GPT-6 Astra', family: 'GPT' },
+  { id: 'gpt-6-2-astra', displayName: 'GPT-6.2 Astra', family: 'GPT' },
   { id: 'gpt-5-6-sol', displayName: 'GPT 5.6 Sol', family: 'GPT' },
   { id: 'gpt-6-sol', displayName: 'GPT-6 Sol', family: 'GPT' },
   { id: 'gpt-6-1-sol', displayName: 'GPT-6.1 Sol', family: 'GPT' },
+  { id: 'gpt-6-2-sol', displayName: 'GPT-6.2 Sol', family: 'GPT' },
   { id: 'gpt-6-1-terra', displayName: 'GPT-6.1 Terra', family: 'GPT' },
   { id: 'gpt-5-6-terra', displayName: 'GPT 5.6 Terra', family: 'GPT' },
   { id: 'gpt-5-6-luna', displayName: 'GPT 5.6 Luna', family: 'GPT' },
@@ -86,6 +88,7 @@ export const RECOMMENDED_TASK_MODELS = [
   { id: 'qwen3-8-max', displayName: 'Qwen3.8 Max', family: 'Qwen' },
   { id: 'minimax-m3', displayName: 'MiniMax M3', family: 'Minimax' },
   { id: 'grok-4-7', displayName: 'Grok 4.7', family: 'Grok' },
+  { id: 'composer-2-5', displayName: 'Composer 2.5', family: 'Composer' },
 ] as const satisfies readonly RecommendedTaskModel[];
 
 export type RecommendedTaskModelId =
@@ -128,9 +131,11 @@ export const OPENROUTER_RECOMMENDED_TASK_MODEL_SLUGS = {
   'claude-opus-5-5': 'openrouter/anthropic/claude-opus-5.5',
   'claude-sonnet-5-5': 'openrouter/anthropic/claude-sonnet-5.5',
   'gpt-6-astra': 'openrouter/openai/gpt-6-astra',
+  'gpt-6-2-astra': 'openrouter/openai/gpt-6.2-astra',
   'gpt-5-6-sol': 'openrouter/openai/gpt-5.6-sol',
   'gpt-6-sol': 'openrouter/openai/gpt-6-sol',
   'gpt-6-1-sol': 'openrouter/openai/gpt-6.1-sol',
+  'gpt-6-2-sol': 'openrouter/openai/gpt-6.2-sol',
   'gpt-6-1-terra': 'openrouter/openai/gpt-6.1-terra',
   'gpt-5-6-terra': 'openrouter/openai/gpt-5.6-terra',
   'gpt-5-6-luna': 'openrouter/openai/gpt-5.6-luna',

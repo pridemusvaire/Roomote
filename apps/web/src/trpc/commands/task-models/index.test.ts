@@ -1,7 +1,9 @@
 import {
   DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES,
+  getSetupModelProviderAdditionalEnvFields,
   DEFAULT_TASK_MODEL_ID,
   normalizeTaskModelId,
+  SETUP_MODEL_PROVIDER_CATALOG,
   TASK_MODEL_ROLE_DESCRIPTORS,
   TASK_MODEL_ROLES,
 } from '@roomote/types';
@@ -127,6 +129,7 @@ import {
   lookupTaskModelCommand,
   refreshTaskModelMetadataCommand,
   saveTaskModelProviderCommand,
+  updateModelFallbackConfigCommand,
   updateTaskModelSettingsCommand,
 } from './index';
 
@@ -153,6 +156,11 @@ const PROVIDER_ENV_VAR_NAMES = [
   'GEMINI_API_KEY',
   'OLLAMA_BASE_URL',
   'VLLM_BASE_URL',
+  'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+  'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+  'CLOUDFLARE_AI_GATEWAY_ID',
+  'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+  'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
   'R_MODEL',
 ] as const;
 const fetchMock = vi.fn();
@@ -1042,6 +1050,86 @@ describe('lookupTaskModelCommand', () => {
         codingModelRoutingRules:
           'Routing rule reasoning requires a model that supports reasoning.',
       },
+    });
+  });
+
+  it('rejects a Cursor model for any role other than the coding model', async () => {
+    const baseInput = {
+      models: [
+        { id: 'z-ai/glm-5.6', displayName: 'GLM 5.6', family: 'GLM' },
+        {
+          id: 'cursor/composer-2.5',
+          displayName: 'Composer 2.5',
+          family: 'Composer',
+        },
+      ],
+      allowedModelIds: ['z-ai/glm-5.6', 'cursor/composer-2.5'],
+      defaultModelId: 'z-ai/glm-5.6',
+      helperModelId: null,
+      visionModelId: null,
+      codeReviewModelId: null,
+      planningModelId: null,
+      codingModelReasoningEffort: null,
+      helperModelReasoningEffort: null,
+      visionModelReasoningEffort: null,
+      codeReviewModelReasoningEffort: null,
+      planningModelReasoningEffort: null,
+    } satisfies Parameters<typeof updateTaskModelSettingsCommand>[1];
+
+    // OpenCode runs every non-coding role and cannot run a Cursor model.
+    await expect(
+      updateTaskModelSettingsCommand(buildMockAuth(), {
+        ...baseInput,
+        helperModelId: 'cursor/composer-2.5',
+      }),
+    ).resolves.toMatchObject({
+      success: false,
+      fieldErrors: {
+        helperModelId:
+          'Cursor models can only be used as the default coding model.',
+      },
+    });
+  });
+
+  describe('Cursor model fallbacks', () => {
+    beforeEach(() => {
+      mockFindDeploymentSettings.mockResolvedValue({
+        taskModelSettings: {
+          models: [
+            { id: 'z-ai/glm-5.6', displayName: 'GLM 5.6', family: 'GLM' },
+            {
+              id: 'cursor/composer-2.5',
+              displayName: 'Composer 2.5',
+              family: 'Composer',
+            },
+          ],
+          allowedModelIds: ['z-ai/glm-5.6', 'cursor/composer-2.5'],
+          defaultModelId: 'z-ai/glm-5.6',
+        },
+        runtimeModelConfig: null,
+      });
+    });
+
+    it('rejects a Cursor fallback for a role OpenCode runs', async () => {
+      await expect(
+        updateModelFallbackConfigCommand(buildMockAuth(), {
+          enabled: true,
+          roles: {
+            helper: { modelId: 'cursor/composer-2.5', reasoningEffort: null },
+          },
+        }),
+      ).rejects.toThrow(/Cursor models can only be used for coding/);
+    });
+
+    it('allows a Cursor fallback for the coding role', async () => {
+      await expect(
+        updateModelFallbackConfigCommand(buildMockAuth(), {
+          enabled: true,
+          roles: {
+            coding: { modelId: 'cursor/composer-2.5', reasoningEffort: null },
+          },
+        }),
+      ).resolves.toMatchObject({ success: true });
     });
   });
 
@@ -1942,6 +2030,8 @@ describe('task model provider commands', () => {
             'openai/gpt-5.6-sol',
             'openai/gpt-6-sol',
             'openai/gpt-6.1-sol',
+            'openai/gpt-6.2-sol',
+            'openai/gpt-6.2-astra',
             'openai/gpt-6.1-terra',
             'openai/gpt-5.6-terra',
             'openai/gpt-5.6-luna',
@@ -2185,17 +2275,27 @@ describe('task model provider commands', () => {
 
     const result = await getTaskModelProviderSetupCommand(buildMockAuth());
 
+    const catalogNonSecretEnvNames = SETUP_MODEL_PROVIDER_CATALOG.flatMap(
+      (provider) => [
+        ...(provider.authKind === 'endpoint' && provider.envVarName
+          ? [provider.envVarName]
+          : []),
+        ...getSetupModelProviderAdditionalEnvFields(provider)
+          .filter((field) => !field.secret)
+          .map((field) => field.envVarName),
+      ],
+    );
+
     expect(mockGetPersistedEnvironmentVariableValues).toHaveBeenCalledWith([
-      'AZURE_RESOURCE_NAME',
-      'AZURE_COGNITIVE_SERVICES_RESOURCE_NAME',
-      'AWS_REGION',
-      'ZAI_REGION',
-      'ZAI_CODING_PLAN_REGION',
-      'OPENAI_COMPATIBLE_BASE_URL',
-      'LITELLM_BASE_URL',
-      'OLLAMA_BASE_URL',
-      'VLLM_BASE_URL',
+      ...new Set([...catalogNonSecretEnvNames, 'OPENAI_COMPATIBLE_BASE_URL']),
     ]);
+    expect(catalogNonSecretEnvNames).toEqual(
+      expect.arrayContaining([
+        'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+        'CLOUDFLARE_AI_GATEWAY_ID',
+        'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+      ]),
+    );
     expect(
       result.providerSetup.providers.find(
         (provider) => provider.id === 'amazon-bedrock',

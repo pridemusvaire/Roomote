@@ -21,6 +21,8 @@ export const ENABLED_DIRECT_TASK_MODEL_PROVIDER_IDS = [
   'requesty',
   'baseten',
   'togetherai',
+  'cloudflare-ai-gateway',
+  'cloudflare-workers-ai',
   'deepseek',
   'openai',
   'azure',
@@ -36,6 +38,7 @@ export const ENABLED_DIRECT_TASK_MODEL_PROVIDER_IDS = [
   'xai',
   'zai',
   'zai-coding-plan',
+  'cursor',
   'github-copilot',
   'openai-compatible',
   'litellm',
@@ -82,6 +85,8 @@ export const GATEWAY_TASK_MODEL_PROVIDER_IDS = [
   'requesty',
   'baseten',
   'togetherai',
+  'cloudflare-ai-gateway',
+  'cloudflare-workers-ai',
 ] as const;
 
 export const TASK_MODEL_INPUT_TYPES = [

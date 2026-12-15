@@ -215,7 +215,12 @@ manifest changes.
 | `REQUESTY_API_KEY`                     | Provider key | Requesty API key. Can also be saved from **Settings > Models**.                                                                         |
 | `AI_GATEWAY_API_KEY`                   | Provider key | Vercel AI Gateway API key.                                                                                                              |
 | `BASETEN_API_KEY`                      | Provider key | Baseten API key.                                                                                                                        |
-| `TOGETHER_API_KEY`                     | Provider key | Together AI API key.                                                                                                                    |
+| `TOGETHER_API_KEY`                     | Provider key | Together AI API key.
+| `CLOUDFLARE_AI_GATEWAY_API_TOKEN`      | Provider key | Cloudflare AI Gateway API token. Does not connect Workers AI.
+| `CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID`     | Provider config | Cloudflare account ID for AI Gateway requests.
+| `CLOUDFLARE_AI_GATEWAY_ID`             | Provider config | Cloudflare AI Gateway ID, for example `default`.
+| `CLOUDFLARE_WORKERS_AI_API_TOKEN`      | Provider key | Cloudflare Workers AI API token. Does not connect AI Gateway.
+| `CLOUDFLARE_WORKERS_AI_ACCOUNT_ID`     | Provider config | Cloudflare account ID for Workers AI requests. A gateway ID is not used.                                                                                                                    |
 | `DEEPSEEK_API_KEY`                     | Provider key | DeepSeek API key. Can also be saved from **Settings > Models**.                                                                         |
 | `OPENAI_API_KEY`                       | Provider key | OpenAI API key.                                                                                                                         |
 | `AZURE_API_KEY`                        | Provider key | Azure OpenAI API key.                                                                                                                   |
@@ -225,6 +230,7 @@ manifest changes.
 | `ANTHROPIC_API_KEY`                    | Provider key | Anthropic API key.                                                                                                                      |
 | `XAI_API_KEY`                          | Provider key | xAI / Grok API key. Optional when a SuperGrok / eligible X Premium+ subscription is connected from **Settings > Models**.               |
 | `XAI_OAUTH_CLIENT_ID`                  | Optional     | Override for the public Grok CLI OAuth client id used by the SuperGrok device-code connect flow. Defaults to the public CLI client id.  |
+| `CURSOR_API_KEY`                       | Provider key | Cursor API key for `cursor/...` coding models. Present in the task sandbox environment because Cursor's own agent authenticates itself. Can also be saved from **Settings > Models**. |
 | `MOONSHOT_API_KEY`                     | Provider key | Moonshot AI / Kimi Open Platform API key.                                                                                               |
 | `KIMI_API_KEY`                         | Provider key | Kimi for Coding API key for `kimi-for-coding/...` models.                                                                               |
 | `MINIMAX_API_KEY`                      | Provider key | MiniMax API key.                                                                                                                        |
@@ -433,6 +439,17 @@ apply semantics.
 | `PREVIEW_DOMAINS`           | Optional        | Comma-separated preview domains allowed by the preview proxy. Usually derived from `PREVIEW_PROXY_BASE_URL`. |
 | `ROOMOTE_PREVIEW_DOMAIN`    | Optional        | Roomote preview domain override used by preview runtime analysis.                                            |
 | `PREVIEW_TOKEN_TTL_SECONDS` | Optional        | Preview auth token lifetime. Defaults to 3600 seconds.                                                       |
+
+### Mobile device testing
+
+Set these as **Deployment Environment Variables** (Settings > Environments) so
+they reach task sandboxes. See [Mobile Device Testing](/mobile-device-testing).
+
+| Env var                      | Required            | Used for                                                                                          |
+| ---------------------------- | ------------------- | ------------------------------------------------------------------------------------------------- |
+| `ARGENT_TOOLS_URL`           | Device testing      | HTTPS URL of the Argent device host (plain HTTP is ignored). Setting it enables on-device verification for new tasks.     |
+| `ARGENT_AUTH_TOKEN`          | Device testing      | Bearer token printed by `argent server start` on the device host. Changes when the server restarts. |
+| `R_ARGENT_CLI_VERSION` | Optional            | Argent CLI version installed in sandboxes. Defaults to the version Roomote pins; match the host.  |
 
 ### Observability and request timing
 

@@ -72,6 +72,8 @@ These connections use metered API billing or a provider-managed gateway:
 | <IntegrationName href="/providers/inference/azure-foundry" icon="azure" name="Azure AI Foundry" /> | Azure AI Services API key and resource name | Azure subscription |
 | <IntegrationName href="/providers/inference/azure-openai" icon="azure" name="Azure OpenAI" /> | Azure OpenAI API key and resource name | Azure subscription |
 | [Baseten](/providers/inference/baseten) | Baseten API key | Baseten workspace |
+| [Cloudflare AI Gateway](/providers/inference/cloudflare-ai-gateway) | Cloudflare API token, account ID, and gateway ID | Cloudflare account |
+| [Cloudflare Workers AI](/providers/inference/cloudflare-workers-ai) | Cloudflare API token and account ID | Cloudflare account |
 | [DeepSeek](/providers/inference/deepseek) | DeepSeek API key | DeepSeek platform balance |
 | [Google Gemini](/providers/inference/google-gemini) | Google AI Studio key | Google Cloud project |
 | [MiniMax](/providers/inference/minimax) | MiniMax API key | MiniMax account |
@@ -94,6 +96,7 @@ general API balance:
 | Provider | Connection | Usage behavior |
 | --- | --- | --- |
 | <IntegrationName href="/providers/inference/chatgpt" icon="openai" name="ChatGPT Subscription" /> | OpenAI device authorization | ChatGPT plan windows |
+| [Cursor](/providers/inference/cursor) | Cursor API key | Cursor plan, coding role only |
 | <IntegrationName href="/providers/inference/github-copilot" icon="githubcopilot" name="GitHub Copilot" /> | GitHub device authorization | Copilot plan allowance |
 | <IntegrationName href="/providers/inference/kimi-for-coding" icon="kimi" name="Kimi for Coding" /> | Kimi membership key | Coding membership allowance |
 | <IntegrationName href="/providers/inference/opencode-go" icon="opencode" name="OpenCode Go" /> | OpenCode API key | Go plan allowance |
@@ -209,6 +212,28 @@ available.
 
 Terra supports ChatGPT Subscription's **Fast mode** when available to the
 connected plan. Selecting Terra on another route does not enable that option.
+
+**GPT-6.2 Sol** is available through the same curated provider routes as GPT-6.1
+Sol: Roomote inference, OpenRouter, Vercel AI Gateway, Requesty, OpenAI, Azure
+OpenAI, Azure AI Foundry, OpenCode Zen, Amazon Bedrock, GitHub Copilot, and
+ChatGPT Subscription. **GPT-6.2 Astra** is available through the same routes as
+GPT-6 Astra: Roomote inference, OpenRouter, Vercel AI Gateway, OpenAI, OpenCode
+Zen, GitHub Copilot, and ChatGPT Subscription. Enable either model in
+**Available Models**, then assign it to a role or select it for a session or
+task. Defaults, presets, and existing role mappings stay unchanged. Azure
+requires a deployment named `gpt-6.2-sol`. Availability depends on account,
+region, plan, and rollout.
+
+OpenAI's model references for
+[GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and
+[GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra)
+list a 1,050,000-token context window, a 922,000-token input limit, and up to
+128,000 output tokens, with text and image input and text output. Standard
+OpenAI API rates per million tokens are $2 input, $0.10 cached input, and $10
+output for Sol, and $8 input, $0.40 cached input, and $40 output for Astra;
+prompts over 272,000 input tokens incur higher rates. Provider pricing and limits
+can differ. Both models support ChatGPT Subscription's **Fast mode** when
+available to the connected plan.
 
 **DeepSeek V4.1 Flash** is recommended through
 [DeepSeek](/providers/inference/deepseek),
@@ -336,7 +361,9 @@ R_EXPLORE_MODEL=openrouter/openai/gpt-5.6-luna
 Roomote automatically makes common provider configuration available to the
 model runtime, including OpenRouter, Requesty, Vercel AI Gateway, OpenAI, Azure
 OpenAI, Azure AI Foundry, Anthropic, Google Gemini, Moonshot, Kimi for Coding,
-MiniMax, Z.AI, OpenCode, Amazon Bedrock, xAI, and GitHub Copilot. For
+MiniMax, Z.AI, OpenCode, Amazon Bedrock, xAI, and GitHub Copilot. Cursor is the
+exception: it runs on Cursor's own agent in the sandbox, so `CURSOR_API_KEY` is
+present in the task sandbox environment. For
 gateway-supported providers, credentials stay on the control plane and model
 requests are proxied instead of forwarding the credentials into task workers.
 Use `R_MODEL_ENV_KEYS` when a provider key uses a custom env var name and must be

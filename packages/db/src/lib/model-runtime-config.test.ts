@@ -308,6 +308,37 @@ describe('resolveEffectiveModelRuntimeEnv', () => {
     });
   });
 
+  it('keeps catalog provider values for the selected models alongside custom key names', async () => {
+    // R_MODEL_ENV_KEYS is an ADD mechanism for custom provider key names, not
+    // a replacement for the catalog-derived set: a Cloudflare model still
+    // needs its account and gateway values forwarded, or helper inference
+    // fails with a missing required header.
+    mockDeploymentSettingsFindFirst.mockResolvedValue({
+      runtimeModelConfig: {
+        roomoteModel: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+      },
+    });
+
+    const env = await resolveEffectiveModelRuntimeEnv({
+      runtimeEnv: {},
+      deploymentEnvVars: {
+        R_MODEL_ENV_KEYS: 'CUSTOM_LLM_TOKEN',
+        CUSTOM_LLM_TOKEN: 'saved-token',
+        CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-token',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+        CLOUDFLARE_AI_GATEWAY_ID: 'default',
+      },
+    });
+
+    expect(env).toMatchObject({
+      R_MODEL: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+      CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+      CLOUDFLARE_AI_GATEWAY_ID: 'default',
+      CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-token',
+      CUSTOM_LLM_TOKEN: 'saved-token',
+    });
+  });
+
   it('falls back to persisted roomoteSmallModel when the env var is absent', async () => {
     mockDeploymentSettingsFindFirst.mockResolvedValue({
       runtimeModelConfig: {
@@ -1239,6 +1270,80 @@ describe('resolveEffectiveModelRuntimeEnv', () => {
       expect(env).not.toHaveProperty('LITELLM_API_KEY');
       expect(env).not.toHaveProperty('LITELLM_BASE_URL');
     });
+  });
+});
+
+describe('provider credentials for the models a task selected itself', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDecryptSecrets.mockImplementation(async (value) => value);
+    mockEnvironmentVariablesFindMany.mockResolvedValue([]);
+    mockResolveGitHubCopilotOpenCodeAuthContent.mockResolvedValue(null);
+    mockResolveOpenCodeAuthContent.mockResolvedValue(null);
+    mockIsChatGptSubscriptionFastModeEnabled.mockResolvedValue(false);
+    mockGetFreshXaiAccessToken.mockResolvedValue(null);
+    mockDeploymentSettingsFindFirst.mockResolvedValue({
+      runtimeModelConfig: { roomoteModel: 'anthropic/claude-sonnet-4' },
+    });
+  });
+
+  const deploymentEnvVars = {
+    ANTHROPIC_API_KEY: 'sk-anthropic',
+    OPENAI_API_KEY: 'sk-openai',
+    CURSOR_API_KEY: 'sk-cursor',
+  };
+
+  it('delivers no key for a provider no model of the task uses', async () => {
+    const env = await resolveSandboxModelRuntimeEnv({
+      runtimeEnv: {},
+      deploymentEnvVars,
+    });
+
+    expect(env).not.toHaveProperty('CURSOR_API_KEY');
+    expect(env).not.toHaveProperty('OPENAI_API_KEY');
+    expect(env.R_MODEL_ENV_KEYS).toBe('ANTHROPIC_API_KEY');
+  });
+
+  it('delivers the Cursor key to a task that selected a Cursor model', async () => {
+    const env = await resolveSandboxModelRuntimeEnv({
+      runtimeEnv: {},
+      deploymentEnvVars,
+      taskModelIds: ['cursor/composer-2.5'],
+    });
+
+    expect(env.CURSOR_API_KEY).toBe('sk-cursor');
+    expect(env.R_MODEL_ENV_KEYS).toContain('CURSOR_API_KEY');
+    expect(env).not.toHaveProperty('OPENAI_API_KEY');
+  });
+
+  it('serves a gateway-covered provider of the task through the gateway, not the Cursor key', async () => {
+    const env = await resolveSandboxModelRuntimeEnv({
+      runtimeEnv: {},
+      deploymentEnvVars,
+      taskModelIds: ['openai/gpt-5'],
+    });
+
+    expect(env.R_INFERENCE_GATEWAY_KEYS?.split(',').sort()).toEqual([
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+    ]);
+    expect(env).not.toHaveProperty('OPENAI_API_KEY');
+    expect(env).not.toHaveProperty('CURSOR_API_KEY');
+  });
+
+  it('keeps role and task model keys alongside an explicit R_MODEL_ENV_KEYS list', async () => {
+    const env = await resolveSandboxModelRuntimeEnv({
+      runtimeEnv: { R_MODEL_ENV_KEYS: 'CUSTOM_PROVIDER_KEY' },
+      deploymentEnvVars: { ...deploymentEnvVars, CUSTOM_PROVIDER_KEY: 'sk-x' },
+      taskModelIds: ['cursor/composer-2.5'],
+    });
+
+    // Extra names add to the catalog keys of the task and role models.
+    expect(env.R_MODEL_ENV_KEYS).toBe(
+      'CUSTOM_PROVIDER_KEY,CURSOR_API_KEY,ANTHROPIC_API_KEY',
+    );
+    expect(env.CURSOR_API_KEY).toBe('sk-cursor');
+    expect(env.CUSTOM_PROVIDER_KEY).toBe('sk-x');
   });
 });
 

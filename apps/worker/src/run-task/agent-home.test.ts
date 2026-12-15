@@ -320,6 +320,80 @@ describe('generateOpenCodeConfig provider support', () => {
     },
   );
 
+  describe('Cursor models never reach the OpenCode config', () => {
+    /** The operator config (global file) is where the coding model lives. */
+    const generate = (
+      runtimeEnv: Record<string, string>,
+      model?: string,
+    ): { text: string; config: Record<string, unknown> } => {
+      const homeDir = createHomeDir();
+      const result = generateOpenCodeConfig({
+        homeDir,
+        runtimeEnv,
+        ...(model ? { model } : {}),
+      });
+      const operator = readFileSync(
+        join(homeDir, '.config', 'opencode', 'opencode.json'),
+        'utf8',
+      );
+      return {
+        text: `${result.configContent}${operator}`,
+        config: JSON.parse(operator),
+      };
+    };
+
+    it('drops a Cursor helper model and keeps the coding model', () => {
+      const { text, config } = generate({
+        R_MODEL: 'openai/gpt-5',
+        R_SMALL_MODEL: 'cursor/composer-2.5',
+        R_VISION_MODEL: 'cursor/composer-2.5',
+      });
+
+      expect(text).not.toContain('cursor/');
+      expect(config.small_model).toBe('openai/gpt-5');
+    });
+
+    it('runs on the fallback model override when coding is a Cursor model', () => {
+      const { text, config } = generate(
+        {
+          R_MODEL: 'cursor/composer-2.5',
+          R_MODEL_FALLBACK: 'openai/gpt-5',
+          R_SMALL_MODEL: 'cursor/composer-2.5',
+        },
+        'openrouter/anthropic/claude-sonnet-5',
+      );
+
+      expect(text).not.toContain('cursor/');
+      expect(config.model).toBe('openrouter/anthropic/claude-sonnet-5');
+    });
+
+    it('uses the coding fallback when no override remains', () => {
+      const { text, config } = generate({
+        R_MODEL: 'cursor/composer-2.5',
+        R_MODEL_FALLBACK: 'openai/gpt-5',
+      });
+
+      expect(text).not.toContain('cursor/');
+      expect(config.model).toBe('openai/gpt-5');
+    });
+
+    it('ignores a Cursor model passed as the per-task override', () => {
+      const { text, config } = generate(
+        { R_MODEL: 'openai/gpt-5' },
+        'cursor/composer-2.5',
+      );
+
+      expect(text).not.toContain('cursor/');
+      expect(config.model).toBe('openai/gpt-5');
+    });
+
+    it('fails clearly when Cursor is the only model there is', () => {
+      expect(() => generate({ R_MODEL: 'cursor/composer-2.5' })).toThrow(
+        /Cursor model.*OpenCode/,
+      );
+    });
+  });
+
   it.each([false, true])(
     'keeps shared-model variant and reasoning precedence with task override %s',
     (override) => {
@@ -1163,6 +1237,186 @@ describe('generateOpenCodeConfig provider support', () => {
     });
   });
 
+  it('rebases Cloudflare AI Gateway onto the OpenAI-compatible gateway SDK', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+        R_INFERENCE_GATEWAY_URL: 'https://api.example.com/api/inference',
+        R_INFERENCE_GATEWAY_KEYS: 'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+      },
+    });
+    const config = JSON.parse(result.configContent) as {
+      provider: Record<
+        string,
+        { npm?: string; options?: Record<string, unknown> }
+      >;
+    };
+
+    expect(config.provider['cloudflare-ai-gateway']).toMatchObject({
+      npm: '@ai-sdk/openai-compatible',
+      options: {
+        baseURL:
+          'https://api.example.com/api/inference/cloudflare-ai-gateway/v1',
+        apiKey: '{env:ROOMOTE_CLOUD_TOKEN}',
+      },
+    });
+  });
+
+  it('rebases Cloudflare Workers AI onto the OpenAI-compatible gateway SDK', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL:
+          'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+        R_INFERENCE_GATEWAY_URL: 'https://api.example.com/api/inference',
+        R_INFERENCE_GATEWAY_KEYS: 'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+      },
+    });
+    const config = JSON.parse(result.configContent) as {
+      provider: Record<
+        string,
+        { npm?: string; options?: Record<string, unknown> }
+      >;
+    };
+
+    expect(config.provider['cloudflare-workers-ai']).toMatchObject({
+      npm: '@ai-sdk/openai-compatible',
+      options: {
+        baseURL:
+          'https://api.example.com/api/inference/cloudflare-workers-ai/v1',
+        apiKey: '{env:ROOMOTE_CLOUD_TOKEN}',
+      },
+    });
+  });
+
+  it('registers rewritten AI Gateway models when the gateway is serving the token', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL: 'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+        CLOUDFLARE_AI_GATEWAY_ID: 'default',
+        R_INFERENCE_GATEWAY_URL: 'https://api.example.com/api/inference',
+        R_INFERENCE_GATEWAY_KEYS: 'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+      },
+    });
+    const config = JSON.parse(result.configContent) as {
+      provider: Record<
+        string,
+        { models?: Record<string, unknown>; options?: Record<string, unknown> }
+      >;
+    };
+
+    expect(config.provider['cloudflare-ai-gateway']).toMatchObject({
+      npm: '@ai-sdk/openai-compatible',
+      options: {
+        baseURL:
+          'https://api.example.com/api/inference/cloudflare-ai-gateway/v1',
+        apiKey: '{env:ROOMOTE_CLOUD_TOKEN}',
+      },
+      models: {
+        '@cf/zai-org/glm-5.3': { name: '@cf/zai-org/glm-5.3' },
+      },
+    });
+    expect(config.provider['cloudflare-ai-gateway']?.models).not.toHaveProperty(
+      'workers-ai/@cf/zai-org/glm-5.3',
+    );
+  });
+
+  it('binds Cloudflare AI Gateway to Roomote env names in direct mode', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+        CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-token',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+        CLOUDFLARE_AI_GATEWAY_ID: 'my_gateway',
+      },
+    });
+    const config = JSON.parse(result.configContent) as {
+      provider: Record<
+        string,
+        { npm?: string; options?: Record<string, unknown> }
+      >;
+    };
+
+    expect(config.provider['cloudflare-ai-gateway']).toMatchObject({
+      npm: '@ai-sdk/openai-compatible',
+      options: {
+        baseURL:
+          'https://api.cloudflare.com/client/v4/accounts/a1b2c3d4e5f6789012345678abcdef90/ai/v1',
+        apiKey: '{env:CLOUDFLARE_AI_GATEWAY_API_TOKEN}',
+        headers: { 'cf-aig-gateway-id': 'my_gateway' },
+      },
+    });
+    expect(result.configContent).not.toContain('cf-token');
+    expect(config.provider['cloudflare-workers-ai']).toBeUndefined();
+  });
+
+  it('binds Cloudflare Workers AI to Roomote env names in direct mode', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL:
+          'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+        CLOUDFLARE_WORKERS_AI_API_TOKEN: 'cf-token',
+        CLOUDFLARE_WORKERS_AI_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+      },
+    });
+    const config = JSON.parse(result.configContent) as {
+      provider: Record<
+        string,
+        { npm?: string; options?: Record<string, unknown> }
+      >;
+    };
+
+    expect(config.provider['cloudflare-workers-ai']).toMatchObject({
+      npm: '@ai-sdk/openai-compatible',
+      options: {
+        baseURL:
+          'https://api.cloudflare.com/client/v4/accounts/a1b2c3d4e5f6789012345678abcdef90/ai/v1',
+        apiKey: '{env:CLOUDFLARE_WORKERS_AI_API_TOKEN}',
+      },
+    });
+    expect(
+      config.provider['cloudflare-workers-ai']?.options?.headers,
+    ).toBeUndefined();
+    expect(result.configContent).not.toContain('cf-token');
+    expect(config.provider['cloudflare-ai-gateway']).toBeUndefined();
+  });
+
+  it('rewrites AI Gateway workers-ai/@cf models in direct mode', () => {
+    const result = generateOpenCodeConfig({
+      homeDir: createHomeDir(),
+      runtimeEnv: {
+        R_MODEL: 'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+        CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-token',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+        CLOUDFLARE_AI_GATEWAY_ID: 'default',
+      },
+    });
+    const overlay = JSON.parse(result.configContent) as {
+      provider: Record<string, { models?: Record<string, unknown> }>;
+    };
+    const globalConfig = JSON.parse(
+      readFileSync(join(result.openCodeConfigDir, 'opencode.json'), 'utf8'),
+    ) as {
+      model?: string;
+      provider: Record<string, { models?: Record<string, unknown> }>;
+    };
+
+    expect(globalConfig.model).toBe(
+      'cloudflare-ai-gateway/@cf/zai-org/glm-5.3',
+    );
+    expect(overlay.provider['cloudflare-ai-gateway']?.models).toMatchObject({
+      '@cf/zai-org/glm-5.3': { name: '@cf/zai-org/glm-5.3' },
+    });
+    expect(
+      overlay.provider['cloudflare-ai-gateway']?.models,
+    ).not.toHaveProperty('workers-ai/@cf/zai-org/glm-5.3');
+  });
+
   it('rebases Azure providers onto the inference gateway with an explicit /v1 suffix', () => {
     const result = generateOpenCodeConfig({
       homeDir: createHomeDir(),
@@ -1338,6 +1592,7 @@ describe('generateOpenCodeConfig provider support', () => {
       R_SMALL_MODEL: 'openai/gpt-6-luna',
       R_VISION_MODEL: 'openai/gpt-6.1-sol',
       R_CODE_REVIEW_MODEL: 'openai/gpt-6.1-terra',
+      R_PLANNING_MODEL: 'openai/gpt-6.2-sol',
       R_MODEL_REASONING_EFFORT: 'high',
       R_CHATGPT_FAST_MODE: '1',
     };
@@ -1363,6 +1618,9 @@ describe('generateOpenCodeConfig provider support', () => {
       serviceTier: 'priority',
     });
     expect(config.provider.openai?.models?.['gpt-6.1-terra']?.options).toEqual({
+      serviceTier: 'priority',
+    });
+    expect(config.provider.openai?.models?.['gpt-6.2-sol']?.options).toEqual({
       serviceTier: 'priority',
     });
     expect(runtimeEnv).not.toHaveProperty('R_CHATGPT_FAST_MODE');

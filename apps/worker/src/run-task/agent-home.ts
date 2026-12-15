@@ -10,6 +10,7 @@ import { HTTP_INTEGRATIONS_BROKER } from '../mcp-provenance';
 
 import {
   createRoomoteAdvisorAgentPrompt,
+  ignoreCursorModel,
   createRoomoteExploreAgentPrompt,
   createRoomoteJudgeAgentPrompt,
   OPENCODE_IDENTITY_PLUGIN_SCRIPT,
@@ -54,6 +55,7 @@ import {
   mergeBedrockMantleOpenAiProviderConfig,
   mergeBedrockMantleProviderConfig,
   mergeCatalogProviderCredentialConfig,
+  mergeCloudflareOpenCodeProviderConfig,
   mergeKimiForCodingProviderConfig,
   mergeCuratedOpenCodeModelConfig,
   mergeOpenAiCompatibleProviderConfig,
@@ -69,6 +71,7 @@ import {
   TASK_MODEL_ROLES,
   renderManualSkillMarkdown,
   resolveOpenRouterVariantModelAlias,
+  rewriteCloudflareOpenCodeModelId,
   toBedrockMantleRuntimeModelId,
   OPENCODE_ARCHITECT_AGENT,
   TASK_MODEL_CONTEXT_WINDOWS_ENV_VAR_NAME,
@@ -88,6 +91,7 @@ import { OPENCODE_SLACK_HOOKS_PLUGIN_SCRIPT } from './opencode-slack-hooks-plugi
 import { OPENCODE_CHATGPT_GATEWAY_PLUGIN_SCRIPT } from './opencode-chatgpt-gateway-plugin-script';
 import { OPENCODE_TOOL_SAFETY_PLUGIN_SCRIPT } from './opencode-tool-safety-plugin-script';
 import { resolveOpenCodeModelSelection } from './opencode-model';
+import { stripCursorModelsForOpenCode } from './opencode-cursor-models';
 import {
   getRepoLocalSkillInvocations,
   type RepoLocalSkill,
@@ -1017,6 +1021,12 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function toOpenCodeRuntimeModelId(modelId: string): string {
+  return rewriteCloudflareOpenCodeModelId(
+    toBedrockMantleRuntimeModelId(modelId),
+  );
+}
+
 /**
  * When the dequeue env carries an inference gateway URL, rebase each
  * gateway-covered provider that a selected model uses onto the gateway. The
@@ -1483,6 +1493,7 @@ function resolveModelBackedOpenCodeConfig(
   modelOverride?: string,
   reasoningEffortOverride?: ReasoningEffort,
 ): Record<string, unknown> | null {
+  modelOverride = stripCursorModelsForOpenCode(runtimeEnv, modelOverride);
   const isLiteLlmConfigured = isConfiguredEnvValue(runtimeEnv.LITELLM_BASE_URL);
   const modelContextWindows = parseTaskModelContextWindows(
     runtimeEnv[TASK_MODEL_CONTEXT_WINDOWS_ENV_VAR_NAME],
@@ -1550,7 +1561,7 @@ function resolveModelBackedOpenCodeConfig(
   const normalizedModelOverride = modelOverride
     ? collectOpenRouterVariantModelAlias(
         variantAliases,
-        toBedrockMantleRuntimeModelId(
+        toOpenCodeRuntimeModelId(
           applyImplicitLiteLlmModelPrefix(modelOverride, isLiteLlmConfigured),
         ),
       )
@@ -1560,7 +1571,7 @@ function resolveModelBackedOpenCodeConfig(
     if (config.model) {
       config.model = collectOpenRouterVariantModelAlias(
         variantAliases,
-        toBedrockMantleRuntimeModelId(config.model),
+        toOpenCodeRuntimeModelId(config.model),
       );
     }
     const descriptor = TASK_MODEL_ROLE_DESCRIPTORS[role];
@@ -1765,26 +1776,33 @@ function resolveModelBackedOpenCodeConfig(
     // Binds the keys OpenCode would not find under its catalog's env var
     // names. Gateway mode replaces the key and base URL just above.
     mergeCatalogProviderCredentialConfig(
-      mergeAmazonBedrockProviderConfig(
-        mergeBedrockMantleProviderConfig(
-          mergeBedrockMantleOpenAiProviderConfig(
-            mergeOpenAiCompatibleProviderConfig(
-              // Registered in full so it does not depend on OpenCode's
-              // runtime catalog; the gateway rebase below still replaces
-              // the base URL and credential in gateway mode.
-              mergeKimiForCodingProviderConfig(
-                mergeOpenRouterVariantAliasModels(
-                  providerModelConfig,
-                  variantAliases,
+      // Registered in full so neither Cloudflare provider depends on
+      // OpenCode's runtime catalog; the gateway rebase below still
+      // replaces the base URL and credential in gateway mode.
+      mergeCloudflareOpenCodeProviderConfig(
+        mergeAmazonBedrockProviderConfig(
+          mergeBedrockMantleProviderConfig(
+            mergeBedrockMantleOpenAiProviderConfig(
+              mergeOpenAiCompatibleProviderConfig(
+                // Registered in full so it does not depend on OpenCode's
+                // runtime catalog; the gateway rebase below still replaces
+                // the base URL and credential in gateway mode.
+                mergeKimiForCodingProviderConfig(
+                  mergeOpenRouterVariantAliasModels(
+                    providerModelConfig,
+                    variantAliases,
+                  ),
+                  configuredModelIds,
                 ),
-                configuredModelIds,
+                runtimeEnv,
+                openAiCompatibleModelIds,
+                visionModel ?? effectiveCodingModel,
+                modelContextWindows,
+                modelCosts,
+                { audioVideoModel },
               ),
               runtimeEnv,
-              openAiCompatibleModelIds,
-              visionModel ?? effectiveCodingModel,
-              modelContextWindows,
-              modelCosts,
-              { audioVideoModel },
+              configuredModelIds,
             ),
             runtimeEnv,
             configuredModelIds,
@@ -1844,7 +1862,7 @@ function loadOperatorOpenCodeConfig({
 }
 
 function resolveConfiguredPromptModel(model?: string): string | undefined {
-  const resolvedModel = model?.trim();
+  const resolvedModel = ignoreCursorModel(model?.trim());
 
   if (!resolvedModel || isTaskModelIdDisabled(resolvedModel)) {
     return undefined;
@@ -1958,7 +1976,7 @@ export function generateOpenCodeConfig({
   removeDisabledProviderConfiguration(runtimeEnv, homeDir);
   const configuredModel = resolveConfiguredPromptModel(model);
   const resolvedModel = configuredModel
-    ? toBedrockMantleRuntimeModelId(configuredModel)
+    ? toOpenCodeRuntimeModelId(configuredModel)
     : undefined;
   // A variant task model (`openrouter/...:nitro`) surfaces as its catalog base
   // model here (inline config + per-prompt model selection); the operator

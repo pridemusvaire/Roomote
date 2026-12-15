@@ -21,6 +21,7 @@ import {
   SETUP_MODEL_PROVIDER_CATALOG,
   TASK_MODEL_ROLE_DESCRIPTORS,
   TASK_MODEL_ROLES,
+  toCloudflareAiGatewayUpstreamModelId,
   type ReasoningEffort,
   type SetupModelProviderDescriptor,
 } from './index';
@@ -364,6 +365,7 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
     'amazon-bedrock',
     'github-copilot',
     'chatgpt',
+    'cloudflare-ai-gateway',
   ] as const;
   const gpt6LunaProviderIds = [...pairedGpt6ProviderIds, 'opencode-go'];
   const gpt56LunaProviderIds = [...pairedGpt6ProviderIds, 'opencode-go'];
@@ -375,6 +377,8 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       'requesty',
       'baseten',
       'togetherai',
+      'cloudflare-ai-gateway',
+      'cloudflare-workers-ai',
       'deepseek',
       'openai',
       'azure',
@@ -390,6 +394,7 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       'xai',
       'zai',
       'zai-coding-plan',
+      'cursor',
       'github-copilot',
       'openai-compatible',
       'litellm',
@@ -514,6 +519,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['openrouter', 'openrouter/anthropic/claude-fable-5.2'],
           ['vercel', 'vercel/anthropic/claude-fable-5.2'],
           ['requesty', 'requesty/anthropic/claude-fable-5.2'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/anthropic/claude-fable-5.2',
+          ],
           ['anthropic', 'anthropic/claude-fable-5-2'],
           ['opencode', 'opencode/claude-fable-5-2'],
           ['amazon-bedrock', 'bedrock-mantle/anthropic.claude-fable-5-2'],
@@ -534,6 +543,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['openrouter', 'openrouter/anthropic/claude-opus-5.5'],
           ['vercel', 'vercel/anthropic/claude-opus-5.5'],
           ['requesty', 'requesty/anthropic/claude-opus-5-5'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+          ],
           ['azure', 'azure/claude-opus-5-5'],
           [
             'azure-cognitive-services',
@@ -550,6 +563,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         expected: [
           ['openrouter', 'openrouter/moonshotai/kimi-k3.1-pro'],
           ['vercel', 'vercel/moonshotai/kimi-k3.1-pro'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/moonshotai/kimi-k3.1-pro',
+          ],
           ['moonshotai', 'moonshotai/kimi-k3.1-pro'],
           ['kimi-for-coding', 'kimi-for-coding/k3.1-pro'],
           ['opencode-go', 'opencode-go/kimi-k3.1-pro'],
@@ -571,6 +588,7 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['requesty', 'requesty/kimi-k3'],
           ['baseten', 'baseten/moonshotai/Kimi-K3'],
           ['togetherai', 'togetherai/moonshotai/Kimi-K3'],
+          ['cloudflare-ai-gateway', 'cloudflare-ai-gateway/moonshotai/kimi-k3'],
           ['moonshotai', 'moonshotai/kimi-k3'],
           ['kimi-for-coding', 'kimi-for-coding/k3'],
           ['opencode', 'opencode/kimi-k3'],
@@ -583,6 +601,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         expected: [
           ['openrouter', 'openrouter/qwen/qwen3.8-max-0902'],
           ['vercel', 'vercel/alibaba/qwen3.8-max'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/alibaba/qwen3.8-max',
+          ],
           ['opencode-go', 'opencode-go/qwen3.8-max'],
         ],
       },
@@ -615,6 +637,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       ['openrouter', 'openrouter/anthropic/claude-haiku-5.5'],
       ['vercel', 'vercel/anthropic/claude-haiku-5.5'],
       ['requesty', 'requesty/anthropic/claude-haiku-5-5'],
+      [
+        'cloudflare-ai-gateway',
+        'cloudflare-ai-gateway/anthropic/claude-haiku-5.5',
+      ],
       ['azure', 'azure/claude-haiku-5-5'],
       ['azure-cognitive-services', 'azure-cognitive-services/claude-haiku-5-5'],
       ['anthropic', 'anthropic/claude-haiku-5-5'],
@@ -668,6 +694,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         providerId: 'requesty',
         modelId: 'requesty/anthropic/claude-sonnet-5-5',
       },
+      {
+        providerId: 'cloudflare-ai-gateway',
+        modelId: 'cloudflare-ai-gateway/anthropic/claude-sonnet-5.5',
+      },
       { providerId: 'azure', modelId: 'azure/claude-sonnet-5-5' },
       {
         providerId: 'azure-cognitive-services',
@@ -714,6 +744,14 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['openrouter', 'openrouter/z-ai/glm-5.3'],
           ['vercel', 'vercel/zai/glm-5.3'],
           ['requesty', 'requesty/glm-5.3'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+          ],
+          [
+            'cloudflare-workers-ai',
+            'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+          ],
           ['opencode-go', 'opencode-go/glm-5.3'],
           ['zai', 'zai/glm-5.3'],
           ['zai-coding-plan', 'zai-coding-plan/glm-5.3'],
@@ -765,6 +803,21 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           'roomote',
           'openrouter',
           'vercel',
+          'cloudflare-ai-gateway',
+          'openai',
+          'opencode',
+          'github-copilot',
+          'chatgpt',
+        ],
+      },
+      {
+        displayName: 'GPT-6.2 Astra',
+        modelId: 'gpt-6.2-astra',
+        providerIds: [
+          'roomote',
+          'openrouter',
+          'vercel',
+          'cloudflare-ai-gateway',
           'openai',
           'opencode',
           'github-copilot',
@@ -784,6 +837,11 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       {
         displayName: 'GPT-6.1 Sol',
         modelId: 'gpt-6.1-sol',
+        providerIds: pairedGpt6ProviderIds,
+      },
+      {
+        displayName: 'GPT-6.2 Sol',
+        modelId: 'gpt-6.2-sol',
         providerIds: pairedGpt6ProviderIds,
       },
       {
@@ -817,6 +875,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         { providerId: 'openrouter', modelId: `openrouter/openai/${modelId}` },
         { providerId: 'vercel', modelId: `vercel/openai/${modelId}` },
         { providerId: 'requesty', modelId: `requesty/${modelId}@eu` },
+        {
+          providerId: 'cloudflare-ai-gateway',
+          modelId: `cloudflare-ai-gateway/openai/${modelId}`,
+        },
         { providerId: 'openai', modelId: `openai/${modelId}` },
         { providerId: 'azure', modelId: `azure/${modelId}` },
         {
@@ -855,6 +917,7 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       ['openrouter', 'openrouter/openai/gpt-6.1-terra'],
       ['vercel', 'vercel/openai/gpt-6.1-terra'],
       ['requesty', 'requesty/azure/gpt-6.1-terra@swedencentral'],
+      ['cloudflare-ai-gateway', 'cloudflare-ai-gateway/openai/gpt-6.1-terra'],
       ['openai', 'openai/gpt-6.1-terra'],
       ['azure', 'azure/gpt-6.1-terra'],
       ['azure-cognitive-services', 'azure-cognitive-services/gpt-6.1-terra'],
@@ -868,7 +931,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         (suggestion) => suggestion.displayName === 'GPT 5.6 Luna',
       );
 
-      if (!luna) {
+      // Providers with explicit role recommendations intentionally choose
+      // their own coding default and non-coding roles (Cloudflare AI Gateway
+      // recommends a stronger planning model than its coding default).
+      if (!luna || 'recommendedRoleModels' in provider) {
         continue;
       }
 
@@ -942,6 +1008,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['openrouter', 'openrouter/google/gemini-3.8-flash'],
           ['vercel', 'vercel/google/gemini-3.8-flash'],
           ['requesty', 'requesty/gemini-3.8-flash'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/google/gemini-3.8-flash',
+          ],
           ['opencode', 'opencode/gemini-3.8-flash'],
           ['google', 'google/gemini-3.8-flash'],
         ],
@@ -951,6 +1021,14 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         [
           ['openrouter', 'openrouter/deepseek/deepseek-v4.1-flash'],
           ['vercel', 'vercel/deepseek/deepseek-v4.1-flash'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+          ],
+          [
+            'cloudflare-workers-ai',
+            'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+          ],
           ['deepseek', 'deepseek/deepseek-flash'],
           ['opencode-go', 'opencode-go/deepseek-v4.1-flash'],
         ],
@@ -962,6 +1040,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
           ['vercel', 'vercel/deepseek/deepseek-v4-pro-0813'],
           ['baseten', 'baseten/deepseek-ai/DeepSeek-V4-Pro'],
           ['togetherai', 'togetherai/deepseek-ai/DeepSeek-V4-Pro'],
+          [
+            'cloudflare-ai-gateway',
+            'cloudflare-ai-gateway/deepseek/deepseek-v4-pro',
+          ],
           ['deepseek', 'deepseek/deepseek-v4-pro'],
           ['opencode', 'opencode/deepseek-v4-pro'],
           ['opencode-go', 'opencode-go/deepseek-v4-pro'],
@@ -1251,6 +1333,7 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       'requesty/gpt-5.6-sol@eu',
       'requesty/gpt-6-sol@eu',
       'requesty/gpt-6.1-sol@eu',
+      'requesty/gpt-6.2-sol@eu',
       'requesty/azure/gpt-6.1-terra@swedencentral',
       'requesty/gpt-5.6-terra@eu',
       'requesty/gpt-5.6-luna@eu',
@@ -1378,6 +1461,10 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
       { providerId: 'openrouter', modelId: 'openrouter/x-ai/grok-4.7' },
       { providerId: 'vercel', modelId: 'vercel/spacexai/grok-4.7' },
       { providerId: 'requesty', modelId: 'requesty/xai/grok-4.7' },
+      {
+        providerId: 'cloudflare-ai-gateway',
+        modelId: 'cloudflare-ai-gateway/xai/grok-4.7',
+      },
       { providerId: 'opencode', modelId: 'opencode/grok-4.7' },
       { providerId: 'opencode-go', modelId: 'opencode-go/grok-4.7' },
       { providerId: 'xai', modelId: 'xai/grok-4.7' },
@@ -2446,5 +2533,280 @@ describe('collectSetupModelProviderCredentialValues', () => {
         action: 'save it',
       }),
     ).toThrow('Enter a valid Region for Z.AI to save it.');
+  });
+});
+
+describe('Cloudflare inference providers', () => {
+  const gatewayProvider = SETUP_MODEL_PROVIDER_CATALOG.find(
+    (provider) => provider.id === 'cloudflare-ai-gateway',
+  );
+  const workersProvider = SETUP_MODEL_PROVIDER_CATALOG.find(
+    (provider) => provider.id === 'cloudflare-workers-ai',
+  );
+
+  it('exposes Cloudflare AI Gateway and Workers AI as two catalog providers', () => {
+    expect(gatewayProvider).toMatchObject({
+      id: 'cloudflare-ai-gateway',
+      label: 'Cloudflare AI Gateway',
+      envVarName: 'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+      envVarLabel: 'API token',
+      authKind: 'api-key',
+      defaultRoomoteModel: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+    });
+    expect(gatewayProvider?.credentialHelp?.text).toMatch(
+      /Workers AI (access|permission)/u,
+    );
+    expect(gatewayProvider?.credentialHelp?.text).not.toMatch(
+      /token with AI Gateway access/u,
+    );
+    expect(gatewayProvider?.additionalEnvFields).toEqual([
+      {
+        envVarName: 'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+        label: 'Account ID',
+        secret: false,
+        required: true,
+        placeholder: 'your-account-id',
+      },
+      {
+        envVarName: 'CLOUDFLARE_AI_GATEWAY_ID',
+        label: 'Gateway ID',
+        secret: false,
+        required: true,
+        placeholder: 'default',
+      },
+    ]);
+    // Exact ids Cloudflare's /ai/v1 accepted on 2026-11-22. Dashed Anthropic
+    // versions (`claude-opus-5-5`) return "Model not found" there.
+    expect(
+      gatewayProvider?.suggestedTaskModels.map((model) => model.id),
+    ).toEqual([
+      'cloudflare-ai-gateway/anthropic/claude-fable-5.2',
+      'cloudflare-ai-gateway/anthropic/claude-haiku-5.5',
+      'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+      'cloudflare-ai-gateway/anthropic/claude-sonnet-5.5',
+      'cloudflare-ai-gateway/openai/gpt-6-astra',
+      'cloudflare-ai-gateway/openai/gpt-6.2-astra',
+      'cloudflare-ai-gateway/openai/gpt-5.6-sol',
+      'cloudflare-ai-gateway/openai/gpt-6-sol',
+      'cloudflare-ai-gateway/openai/gpt-6.1-sol',
+      'cloudflare-ai-gateway/openai/gpt-6.2-sol',
+      'cloudflare-ai-gateway/openai/gpt-6.1-terra',
+      'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+      'cloudflare-ai-gateway/openai/gpt-5.6-luna',
+      'cloudflare-ai-gateway/openai/gpt-6-luna',
+      'cloudflare-ai-gateway/google/gemini-3.8-flash',
+      'cloudflare-ai-gateway/workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+      'cloudflare-ai-gateway/deepseek/deepseek-v4-pro',
+      'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+      'cloudflare-ai-gateway/moonshotai/kimi-k3.1-pro',
+      'cloudflare-ai-gateway/moonshotai/kimi-k3',
+      'cloudflare-ai-gateway/alibaba/qwen3.8-max',
+      'cloudflare-ai-gateway/xai/grok-4.7',
+    ]);
+    expect(gatewayProvider?.recommendedRoleModels?.planning).toBe(
+      'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+    );
+    expect(
+      gatewayProvider?.suggestedTaskModels.every((model) =>
+        model.id.startsWith('cloudflare-ai-gateway/'),
+      ),
+    ).toBe(true);
+
+    expect(workersProvider).toMatchObject({
+      id: 'cloudflare-workers-ai',
+      label: 'Cloudflare Workers AI',
+      envVarName: 'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+      envVarLabel: 'API token',
+      authKind: 'api-key',
+      defaultRoomoteModel: 'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+    });
+    expect(workersProvider?.additionalEnvFields).toEqual([
+      {
+        envVarName: 'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+        label: 'Account ID',
+        secret: false,
+        required: true,
+        placeholder: 'your-account-id',
+      },
+    ]);
+    // Only models Cloudflare still serves: GLM 5.3 Flash, GLM 5.2 and
+    // Kimi K2.7 Code were deprecated on 2026-11-20.
+    expect(
+      workersProvider?.suggestedTaskModels.map((model) => model.id),
+    ).toEqual([
+      'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+      'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+    ]);
+    expect(
+      workersProvider?.suggestedTaskModels.every((model) =>
+        model.id.startsWith('cloudflare-workers-ai/'),
+      ),
+    ).toBe(true);
+
+    expect(getModelProviderLabel('cloudflare-ai-gateway')).toBe(
+      'Cloudflare AI Gateway',
+    );
+    expect(getModelProviderLabel('cloudflare-workers-ai')).toBe(
+      'Cloudflare Workers AI',
+    );
+    expect(
+      resolveSetupModelProviderIdFromModel(
+        'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+      ),
+    ).toBe('cloudflare-ai-gateway');
+    expect(
+      resolveSetupModelProviderIdFromModel(
+        'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+      ),
+    ).toBe('cloudflare-workers-ai');
+    expect(
+      getModelProviderEnvKeyCandidates({
+        providerId: 'cloudflare-ai-gateway',
+      }),
+    ).toEqual([
+      'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+      'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+      'CLOUDFLARE_AI_GATEWAY_ID',
+    ]);
+    expect(
+      getModelProviderEnvKeyCandidates({
+        providerId: 'cloudflare-workers-ai',
+      }),
+    ).toEqual([
+      'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+      'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+    ]);
+    expect(DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES).toContain(
+      'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+    );
+    expect(DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES).toContain(
+      'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+    );
+    expect(DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES).not.toContain(
+      'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+    );
+    expect(DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES).not.toContain(
+      'CLOUDFLARE_AI_GATEWAY_ID',
+    );
+    expect(DEFAULT_MODEL_PROVIDER_CREDENTIAL_ENV_VAR_NAMES).not.toContain(
+      'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+    );
+  });
+
+  it.each(['cloudflare-ai-gateway', 'cloudflare-workers-ai'] as const)(
+    'keeps %s defaults and role models inside its own verified suggestions',
+    (providerId) => {
+      const provider = getSetupModelProvider(providerId);
+      const suggestionIds = provider.suggestedTaskModels.map(
+        (model) => model.id,
+      );
+      const roleModels =
+        'recommendedRoleModels' in provider
+          ? Object.values(provider.recommendedRoleModels ?? {})
+          : [];
+
+      for (const modelId of [provider.defaultRoomoteModel, ...roleModels]) {
+        expect(suggestionIds).toContain(modelId);
+      }
+      // Cloudflare retired these on 2026-11-20; they now return 410.
+      for (const retired of [
+        '@cf/zai-org/glm-5.3-flash',
+        '@cf/zai-org/glm-5.2',
+        '@cf/moonshotai/kimi-k2.7-code',
+      ]) {
+        expect(
+          [provider.defaultRoomoteModel, ...roleModels, ...suggestionIds].some(
+            (modelId) => modelId.endsWith(retired),
+          ),
+        ).toBe(false);
+      }
+    },
+  );
+
+  it('routes every AI Gateway Workers AI suggestion to a hosted @cf/ id', () => {
+    const workersAiRoutes = getSetupModelProvider('cloudflare-ai-gateway')
+      .suggestedTaskModels.map((model) =>
+        model.id.slice('cloudflare-ai-gateway/'.length),
+      )
+      .filter((modelId) => modelId.startsWith('workers-ai/'));
+
+    expect(workersAiRoutes.length).toBeGreaterThan(0);
+    for (const modelId of workersAiRoutes) {
+      expect(toCloudflareAiGatewayUpstreamModelId(modelId)).toBe(
+        modelId.slice('workers-ai/'.length),
+      );
+      expect(modelId.slice('workers-ai/'.length)).toMatch(/^@cf\//u);
+    }
+  });
+
+  it('does not treat a complete AI Gateway config as Workers AI connectedness', () => {
+    const status = buildSetupModelStatus({
+      runtimeEnv: {
+        CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-gateway-token',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+        CLOUDFLARE_AI_GATEWAY_ID: 'default',
+      },
+    });
+
+    expect(
+      status.providers.find(
+        (provider) => provider.id === 'cloudflare-ai-gateway',
+      ),
+    ).toMatchObject({
+      runtimeApiKeySatisfied: true,
+      savedApiKeySatisfied: false,
+    });
+    expect(
+      status.providers.find(
+        (provider) => provider.id === 'cloudflare-workers-ai',
+      ),
+    ).toMatchObject({
+      runtimeApiKeySatisfied: false,
+      savedApiKeySatisfied: false,
+    });
+  });
+
+  it('does not treat a complete Workers AI config as AI Gateway connectedness', () => {
+    const status = buildSetupModelStatus({
+      persistedEnvVarNames: [
+        'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+        'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+      ],
+      persistedEnvVarValues: {
+        CLOUDFLARE_WORKERS_AI_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+      },
+    });
+
+    expect(
+      status.providers.find(
+        (provider) => provider.id === 'cloudflare-workers-ai',
+      ),
+    ).toMatchObject({
+      runtimeApiKeySatisfied: false,
+      savedApiKeySatisfied: true,
+    });
+    expect(
+      status.providers.find(
+        (provider) => provider.id === 'cloudflare-ai-gateway',
+      ),
+    ).toMatchObject({
+      runtimeApiKeySatisfied: false,
+      savedApiKeySatisfied: false,
+    });
+  });
+
+  it('requires the AI Gateway id in addition to the token and account', () => {
+    const status = buildSetupModelStatus({
+      runtimeEnv: {
+        CLOUDFLARE_AI_GATEWAY_API_TOKEN: 'cf-gateway-token',
+        CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID: 'a1b2c3d4e5f6789012345678abcdef90',
+      },
+    });
+
+    expect(
+      status.providers.find(
+        (provider) => provider.id === 'cloudflare-ai-gateway',
+      )?.runtimeApiKeySatisfied,
+    ).toBe(false);
   });
 });

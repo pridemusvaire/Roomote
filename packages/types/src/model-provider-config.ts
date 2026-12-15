@@ -1,3 +1,4 @@
+import { CURSOR_PROVIDER_ID } from './cursor-models';
 import {
   isReasoningEffort,
   REASONING_EFFORT_VALUES,
@@ -440,6 +441,12 @@ export type SetupModelProviderDescriptor = {
    */
   hidden?: boolean;
   /**
+   * The provider cannot serve every role, so it must never be an operator's
+   * only provider: the setup wizard does not offer it, and Settings offers it
+   * only once another provider is connected.
+   */
+  requiresOtherProvider?: boolean;
+  /**
    * When true, operators can connect more than one instance of this provider
    * type. Only OpenAI-compatible supports this today (named instances with
    * distinct env vars and model-id prefixes).
@@ -775,9 +782,11 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'claude-opus-5-5': 'vercel/anthropic/claude-opus-5.5',
       'claude-sonnet-5-5': 'vercel/anthropic/claude-sonnet-5.5',
       'gpt-6-astra': 'vercel/openai/gpt-6-astra',
+      'gpt-6-2-astra': 'vercel/openai/gpt-6.2-astra',
       'gpt-5-6-sol': 'vercel/openai/gpt-5.6-sol',
       'gpt-6-sol': 'vercel/openai/gpt-6-sol',
       'gpt-6-1-sol': 'vercel/openai/gpt-6.1-sol',
+      'gpt-6-2-sol': 'vercel/openai/gpt-6.2-sol',
       'gpt-6-1-terra': 'vercel/openai/gpt-6.1-terra',
       'gpt-5-6-terra': 'vercel/openai/gpt-5.6-terra',
       'gpt-5-6-luna': 'vercel/openai/gpt-5.6-luna',
@@ -822,6 +831,7 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'gpt-5-6-sol': 'requesty/gpt-5.6-sol@eu',
       'gpt-6-sol': 'requesty/gpt-6-sol@eu',
       'gpt-6-1-sol': 'requesty/gpt-6.1-sol@eu',
+      'gpt-6-2-sol': 'requesty/gpt-6.2-sol@eu',
       // Requesty's live catalog publishes explicit Azure regional routes.
       'gpt-6-1-terra': 'requesty/azure/gpt-6.1-terra@swedencentral',
       'gpt-5-6-terra': 'requesty/gpt-5.6-terra@eu',
@@ -876,6 +886,105 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
     }),
   },
   {
+    // Provider id matches the models.dev `cloudflare-ai-gateway` provider so
+    // catalog suggestion derivation and gateway pricing lookup resolve
+    // against that multi-vendor catalog.
+    id: 'cloudflare-ai-gateway',
+    label: 'Cloudflare AI Gateway',
+    envVarName: 'CLOUDFLARE_AI_GATEWAY_API_TOKEN',
+    envVarLabel: 'API token',
+    defaultRoomoteModel: 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+    authKind: 'api-key',
+    credentialHelp: {
+      text: 'Create a Cloudflare API token with Account > Workers AI permission. The /ai/v1 REST API Roomote uses rejects tokens that only have AI Gateway permission. Use the account ID and gateway ID from the Cloudflare dashboard. Connecting this provider does not connect the Workers AI provider.',
+      href: 'https://developers.cloudflare.com/ai-gateway/get-started/',
+      linkLabel: 'Open Cloudflare AI Gateway docs',
+    },
+    additionalEnvFields: [
+      {
+        envVarName: 'CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID',
+        label: 'Account ID',
+        secret: false,
+        required: true,
+        placeholder: 'your-account-id',
+      },
+      {
+        envVarName: 'CLOUDFLARE_AI_GATEWAY_ID',
+        label: 'Gateway ID',
+        secret: false,
+        required: true,
+        placeholder: 'default',
+      },
+    ],
+    // Ids verified against Cloudflare's /ai/v1 chat completions on 2026-11-22:
+    // third-party models use dotted versions (`claude-opus-5.5`), and hosted
+    // Workers AI models are `workers-ai/@cf/...` (rewritten before dispatch).
+    // GLM 5.3 Flash, GLM 5.2 and Kimi K2.7 Code were deprecated 2026-11-20.
+    suggestedTaskModels: mapRecommendedTaskModels({
+      'claude-fable-5-2': 'cloudflare-ai-gateway/anthropic/claude-fable-5.2',
+      'claude-haiku-5-5': 'cloudflare-ai-gateway/anthropic/claude-haiku-5.5',
+      'claude-opus-5-5': 'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+      'claude-sonnet-5-5': 'cloudflare-ai-gateway/anthropic/claude-sonnet-5.5',
+      'gpt-6-astra': 'cloudflare-ai-gateway/openai/gpt-6-astra',
+      'gpt-6-2-astra': 'cloudflare-ai-gateway/openai/gpt-6.2-astra',
+      'gpt-5-6-sol': 'cloudflare-ai-gateway/openai/gpt-5.6-sol',
+      'gpt-6-sol': 'cloudflare-ai-gateway/openai/gpt-6-sol',
+      'gpt-6-1-sol': 'cloudflare-ai-gateway/openai/gpt-6.1-sol',
+      'gpt-6-2-sol': 'cloudflare-ai-gateway/openai/gpt-6.2-sol',
+      'gpt-6-1-terra': 'cloudflare-ai-gateway/openai/gpt-6.1-terra',
+      'gpt-5-6-terra': 'cloudflare-ai-gateway/openai/gpt-5.6-terra',
+      'gpt-5-6-luna': 'cloudflare-ai-gateway/openai/gpt-5.6-luna',
+      'gpt-6-luna': 'cloudflare-ai-gateway/openai/gpt-6-luna',
+      'gemini-3-8-flash': 'cloudflare-ai-gateway/google/gemini-3.8-flash',
+      'deepseek-v4-1-flash':
+        'cloudflare-ai-gateway/workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+      'deepseek-v4-pro-0813': 'cloudflare-ai-gateway/deepseek/deepseek-v4-pro',
+      'glm-5-3': 'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+      'kimi-k3-1-pro': 'cloudflare-ai-gateway/moonshotai/kimi-k3.1-pro',
+      'kimi-k3': 'cloudflare-ai-gateway/moonshotai/kimi-k3',
+      'qwen3-8-max': 'cloudflare-ai-gateway/alibaba/qwen3.8-max',
+      'grok-4-7': 'cloudflare-ai-gateway/xai/grok-4.7',
+    }),
+    recommendedRoleModels: {
+      helper: 'cloudflare-ai-gateway/openai/gpt-5.6-luna',
+      codeReview: 'cloudflare-ai-gateway/anthropic/claude-sonnet-5.5',
+      explore: 'cloudflare-ai-gateway/openai/gpt-5.6-luna',
+      planning: 'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+    },
+    recommendedRoleReasoningEfforts: { codeReview: 'medium' },
+  },
+  {
+    // Provider id matches the models.dev `cloudflare-workers-ai` provider so
+    // catalog suggestion derivation and gateway pricing lookup resolve
+    // against Cloudflare-hosted `@cf/` models.
+    id: 'cloudflare-workers-ai',
+    label: 'Cloudflare Workers AI',
+    envVarName: 'CLOUDFLARE_WORKERS_AI_API_TOKEN',
+    envVarLabel: 'API token',
+    // Kimi K2.7 Code, the previous default, was deprecated 2026-11-20.
+    defaultRoomoteModel: 'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+    authKind: 'api-key',
+    credentialHelp: {
+      text: 'Create a Cloudflare API token with Workers AI access. Use the account ID from the Cloudflare dashboard. A gateway ID is not required, and connecting this provider does not connect AI Gateway.',
+      href: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/',
+      linkLabel: 'Open Cloudflare Workers AI docs',
+    },
+    additionalEnvFields: [
+      {
+        envVarName: 'CLOUDFLARE_WORKERS_AI_ACCOUNT_ID',
+        label: 'Account ID',
+        secret: false,
+        required: true,
+        placeholder: 'your-account-id',
+      },
+    ],
+    suggestedTaskModels: mapRecommendedTaskModels({
+      'deepseek-v4-1-flash':
+        'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+      'glm-5-3': 'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+    }),
+  },
+  {
     // Provider id and model slugs match models.dev / OpenCode's direct
     // DeepSeek catalog.
     id: 'deepseek',
@@ -906,9 +1015,11 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
     authKind: 'api-key',
     suggestedTaskModels: mapRecommendedTaskModels({
       'gpt-6-astra': 'openai/gpt-6-astra',
+      'gpt-6-2-astra': 'openai/gpt-6.2-astra',
       'gpt-5-6-sol': 'openai/gpt-5.6-sol',
       'gpt-6-sol': 'openai/gpt-6-sol',
       'gpt-6-1-sol': 'openai/gpt-6.1-sol',
+      'gpt-6-2-sol': 'openai/gpt-6.2-sol',
       'gpt-6-1-terra': 'openai/gpt-6.1-terra',
       'gpt-5-6-terra': 'openai/gpt-5.6-terra',
       'gpt-5-6-luna': 'openai/gpt-5.6-luna',
@@ -940,6 +1051,7 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'gpt-5-6-sol': 'azure/gpt-5.6-sol',
       'gpt-6-sol': 'azure/gpt-6-sol',
       'gpt-6-1-sol': 'azure/gpt-6.1-sol',
+      'gpt-6-2-sol': 'azure/gpt-6.2-sol',
       'gpt-6-1-terra': 'azure/gpt-6.1-terra',
       'gpt-5-6-terra': 'azure/gpt-5.6-terra',
       'gpt-5-6-luna': 'azure/gpt-5.6-luna',
@@ -983,6 +1095,7 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'gpt-5-6-sol': 'azure-cognitive-services/gpt-5.6-sol',
       'gpt-6-sol': 'azure-cognitive-services/gpt-6-sol',
       'gpt-6-1-sol': 'azure-cognitive-services/gpt-6.1-sol',
+      'gpt-6-2-sol': 'azure-cognitive-services/gpt-6.2-sol',
       'gpt-6-1-terra': 'azure-cognitive-services/gpt-6.1-terra',
       'gpt-5-6-terra': 'azure-cognitive-services/gpt-5.6-terra',
       'gpt-5-6-luna': 'azure-cognitive-services/gpt-5.6-luna',
@@ -1097,9 +1210,11 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'claude-opus-5-5': 'opencode/claude-opus-5-5',
       'claude-sonnet-5-5': 'opencode/claude-sonnet-5-5',
       'gpt-6-astra': 'opencode/gpt-6-astra',
+      'gpt-6-2-astra': 'opencode/gpt-6.2-astra',
       'gpt-5-6-sol': 'opencode/gpt-5.6-sol',
       'gpt-6-sol': 'opencode/gpt-6-sol',
       'gpt-6-1-sol': 'opencode/gpt-6.1-sol',
+      'gpt-6-2-sol': 'opencode/gpt-6.2-sol',
       'gpt-5-6-terra': 'opencode/gpt-5.6-terra',
       'gpt-5-6-luna': 'opencode/gpt-5.6-luna',
       'gpt-6-luna': 'opencode/gpt-6-luna',
@@ -1196,6 +1311,7 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'gpt-5-6-sol': 'bedrock-mantle/openai.gpt-5.6-sol',
       'gpt-6-sol': 'bedrock-mantle/openai.gpt-6-sol',
       'gpt-6-1-sol': 'bedrock-mantle/openai.gpt-6.1-sol',
+      'gpt-6-2-sol': 'bedrock-mantle/openai.gpt-6.2-sol',
       'gpt-5-6-terra': 'bedrock-mantle/openai.gpt-5.6-terra',
       'gpt-5-6-luna': 'bedrock-mantle/openai.gpt-5.6-luna',
       'gpt-6-luna': 'bedrock-mantle/openai.gpt-6-luna',
@@ -1302,6 +1418,24 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
     },
   },
   {
+    // Served by Cursor's own agent runtime (`cursor-agent acp`), not OpenCode,
+    // so only the coding role can use it and there is no models.dev entry.
+    id: CURSOR_PROVIDER_ID,
+    label: 'Cursor',
+    envVarName: 'CURSOR_API_KEY',
+    defaultRoomoteModel: 'cursor/composer-2.5',
+    authKind: 'api-key',
+    requiresOtherProvider: true,
+    credentialHelp: {
+      text: 'Paste a Cursor API key from the Cursor dashboard. Cursor models run on the Cursor agent runtime and are billed to your Cursor plan.',
+      href: 'https://cursor.com/dashboard',
+      linkLabel: 'Open Cursor dashboard',
+    },
+    suggestedTaskModels: mapRecommendedTaskModels({
+      'composer-2-5': 'cursor/composer-2.5',
+    }),
+  },
+  {
     // Provider id matches models.dev / OpenCode (`github-copilot`).
     // Connections use OpenCode's GitHub device-code OAuth flow.
     id: 'github-copilot',
@@ -1320,9 +1454,11 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
       'claude-haiku-4-5': 'github-copilot/claude-haiku-4.5',
       'claude-opus-5-5': 'github-copilot/claude-opus-5.5',
       'gpt-6-astra': 'github-copilot/gpt-6-astra',
+      'gpt-6-2-astra': 'github-copilot/gpt-6.2-astra',
       'gpt-5-6-sol': 'github-copilot/gpt-5.6-sol',
       'gpt-6-sol': 'github-copilot/gpt-6-sol',
       'gpt-6-1-sol': 'github-copilot/gpt-6.1-sol',
+      'gpt-6-2-sol': 'github-copilot/gpt-6.2-sol',
       'gpt-5-6-terra': 'github-copilot/gpt-5.6-terra',
       'gpt-5-6-luna': 'github-copilot/gpt-5.6-luna',
       'gpt-6-luna': 'github-copilot/gpt-6-luna',
@@ -1414,9 +1550,11 @@ export const SETUP_MODEL_PROVIDER_CATALOG = [
     authKind: 'oauth',
     suggestedTaskModels: mapRecommendedTaskModels({
       'gpt-6-astra': 'openai/gpt-6-astra',
+      'gpt-6-2-astra': 'openai/gpt-6.2-astra',
       'gpt-5-6-sol': 'openai/gpt-5.6-sol',
       'gpt-6-sol': 'openai/gpt-6-sol',
       'gpt-6-1-sol': 'openai/gpt-6.1-sol',
+      'gpt-6-2-sol': 'openai/gpt-6.2-sol',
       'gpt-6-1-terra': 'openai/gpt-6.1-terra',
       'gpt-5-6-terra': 'openai/gpt-5.6-terra',
       'gpt-5-6-luna': 'openai/gpt-5.6-luna',

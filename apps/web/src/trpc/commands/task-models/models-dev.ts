@@ -6,6 +6,7 @@ import {
   type TaskModelMetadata,
   type TaskModelOption,
   rebaseRoomoteModelIdToUpstream,
+  toCloudflareAiGatewayUpstreamModelId,
 } from '@roomote/types';
 
 const MODELS_DEV_CATALOG_URL = 'https://models.dev/catalog.json';
@@ -258,7 +259,8 @@ export async function fetchModelsDevCatalog(
 /**
  * Resolves the models.dev catalog slug for a Roomote task model id.
  * Strips a leading gateway provider prefix (`openrouter/`, `vercel/`,
- * `requesty/`, `baseten/`, `togetherai/`) and any leading `~` alias marker.
+ * `requesty/`, `baseten/`, `togetherai/`, `cloudflare-ai-gateway/`,
+ * `cloudflare-workers-ai/`) and any leading `~` alias marker.
  * Mantle's `lab.model` identifiers are converted to models.dev's `lab/model`
  * slugs so metadata continues to resolve through the underlying model lab.
  * Kimi for Coding ids map onto the provider id models.dev renamed it to.
@@ -313,6 +315,27 @@ export function lookupModelMetadataFromCatalog(
       catalog,
       `openrouter/${upstreamSlug}`,
     );
+  // AI Gateway reaches hosted Workers AI models as `workers-ai/@cf/...`, but
+  // models.dev lists them under cloudflare-workers-ai; without this the route
+  // has no pricing and usage is recorded at zero cost. An empty result falls
+  // through to the gateway catalog in case models.dev lists it there.
+  if (modelId.startsWith('cloudflare-ai-gateway/')) {
+    const upstream = toCloudflareAiGatewayUpstreamModelId(
+      modelId.slice('cloudflare-ai-gateway/'.length),
+    );
+    const workersAiEntry = upstream.startsWith('@cf/')
+      ? lookupModelMetadataFromCatalog(
+          catalog,
+          `cloudflare-workers-ai/${upstream}`,
+        )
+      : undefined;
+    if (
+      workersAiEntry &&
+      (Object.keys(workersAiEntry.metadata ?? {}).length > 0 ||
+        workersAiEntry.displayName)
+    )
+      return workersAiEntry;
+  }
   const slug = resolveModelsDevSlug(modelId);
   const gatewayProviderId = GATEWAY_TASK_MODEL_PROVIDER_IDS.find((providerId) =>
     modelId.startsWith(`${providerId}/`),

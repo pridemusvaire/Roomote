@@ -103,6 +103,25 @@ describe('resolveModelsDevSlug', () => {
     );
   });
 
+  it('strips the cloudflare-ai-gateway/ prefix for AI Gateway routed models', () => {
+    expect(
+      resolveModelsDevSlug('cloudflare-ai-gateway/openai/gpt-5.6-terra'),
+    ).toBe('openai/gpt-5.6-terra');
+    expect(
+      resolveModelsDevSlug(
+        'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+      ),
+    ).toBe('workers-ai/@cf/zai-org/glm-5.3');
+  });
+
+  it('strips the cloudflare-workers-ai/ prefix for hosted Workers AI models', () => {
+    expect(
+      resolveModelsDevSlug(
+        'cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+      ),
+    ).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1017');
+  });
+
   it('strips the requesty/ prefix for Requesty routed models', () => {
     expect(resolveModelsDevSlug('requesty/gpt-5.6-terra@eu')).toBe(
       'gpt-5.6-terra@eu',
@@ -168,6 +187,92 @@ describe('lookupModelMetadataFromCatalog', () => {
       outputPricePerToken: 3 / 1_000_000,
     });
     expect(result.displayName).toBe('GLM 5.2');
+  });
+
+  it('resolves AI Gateway Workers AI routes through the Workers AI catalog', () => {
+    // models.dev lists hosted `@cf/` models only under cloudflare-workers-ai,
+    // so the gateway's `workers-ai/@cf/...` route would otherwise get no
+    // pricing and record usage at zero cost.
+    const catalog = buildCatalog({
+      gatewayModelsByLowerSlug: {
+        'cloudflare-workers-ai': {
+          '@cf/zai-org/glm-5.3': {
+            id: '@cf/zai-org/glm-5.3',
+            name: 'GLM 5.3',
+            modalities: { input: ['text'] },
+            limit: { context: 1048576, output: 1048576 },
+            cost: { input: 1, output: 3.2 },
+          },
+        },
+      },
+    });
+
+    const viaGateway = lookupModelMetadataFromCatalog(
+      catalog,
+      'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+    );
+
+    expect(viaGateway).toEqual(
+      lookupModelMetadataFromCatalog(
+        catalog,
+        'cloudflare-workers-ai/@cf/zai-org/glm-5.3',
+      ),
+    );
+    expect(viaGateway.metadata).toMatchObject({
+      contextWindow: 1048576,
+      inputPricePerToken: 1 / 1_000_000,
+      outputPricePerToken: 3.2 / 1_000_000,
+    });
+  });
+
+  it('falls back to the AI Gateway catalog when Workers AI lacks the model', () => {
+    const catalog = buildCatalog({
+      gatewayModelsByLowerSlug: {
+        'cloudflare-ai-gateway': {
+          'workers-ai/@cf/zai-org/glm-5.3': {
+            id: 'workers-ai/@cf/zai-org/glm-5.3',
+            name: 'GLM 5.3',
+            limit: { context: 1000000, output: 384000 },
+            cost: { input: 1, output: 3 },
+          },
+        },
+      },
+    });
+
+    expect(
+      lookupModelMetadataFromCatalog(
+        catalog,
+        'cloudflare-ai-gateway/workers-ai/@cf/zai-org/glm-5.3',
+      ).metadata,
+    ).toMatchObject({
+      contextWindow: 1000000,
+      inputPricePerToken: 1 / 1_000_000,
+    });
+  });
+
+  it('keeps non-@cf AI Gateway routes on the gateway catalog', () => {
+    const catalog = buildCatalog({
+      gatewayModelsByLowerSlug: {
+        'cloudflare-ai-gateway': {
+          'anthropic/claude-opus-5.5': {
+            id: 'anthropic/claude-opus-5.5',
+            name: 'Claude Opus 5.5',
+            limit: { context: 1000000, output: 128000 },
+            cost: { input: 5, output: 25 },
+          },
+        },
+      },
+    });
+
+    expect(
+      lookupModelMetadataFromCatalog(
+        catalog,
+        'cloudflare-ai-gateway/anthropic/claude-opus-5.5',
+      ),
+    ).toMatchObject({
+      displayName: 'Claude Opus 5.5',
+      metadata: { inputPricePerToken: 5 / 1_000_000 },
+    });
   });
 
   it('resolves Roomote inference models through their OpenRouter upstream', () => {

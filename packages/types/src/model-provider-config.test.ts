@@ -825,19 +825,6 @@ describe('SETUP_MODEL_PROVIDER_CATALOG', () => {
         ],
       },
       {
-        displayName: 'GPT-6.2 Astra',
-        modelId: 'gpt-6.2-astra',
-        providerIds: [
-          'roomote',
-          'openrouter',
-          'vercel',
-          'openai',
-          'opencode',
-          'github-copilot',
-          'chatgpt',
-        ],
-      },
-      {
         displayName: 'GPT 5.6 Sol',
         modelId: 'gpt-5.6-sol',
         providerIds: pairedGpt6ProviderIds,

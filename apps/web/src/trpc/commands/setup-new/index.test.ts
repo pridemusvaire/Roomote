@@ -304,7 +304,6 @@ import {
   saveSetupNewComputeConfigCommand,
   saveSetupNewModelConfigCommand,
   saveSetupNewComputeProviderChoiceCommand,
-  saveSetupNewModelConfigCommand,
   saveSetupNewSourceControlConfigCommand,
   saveSetupNewSourceControlProviderChoiceCommand,
   startSetupRecommendationsCommand,

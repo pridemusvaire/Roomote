@@ -178,7 +178,9 @@ export async function createHarness({
     );
     // Built from `runtimeEnv` at every spawn, not once: run-task refreshes its
     // model-provider entries when a model switch moves the task to another
-    // provider, and the respawn must start with that provider's key.
+    // provider, and the respawn must start with that provider's key. Rebuilding
+    // also picks up guards added to the runtime env after startup, such as
+    // on-demand checkout tool config.
     const harnessCommandEnv = buildHarnessCommandEnv(runtimeEnv);
     const spawnRuntimeEnv =
       Object.keys(modelRoleOverrideEnv).length > 0

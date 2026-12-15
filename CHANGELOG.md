@@ -2,6 +2,67 @@
 
 This file tracks product releases for Roomote (single monorepo version). Automated release entries are prepended by `pnpm run version`.
 
+## 1.25.2 (2026-12-10)
+
+Roomote 1.25.2 makes automation destination selection more reliable and completes first-time Linear setup in one flow.
+
+### Highlights
+
+- Choose a Slack, Discord, or Email destination for built-in automations even when no default channel is configured.
+- Continue directly to Linear workspace authorization after saving first-time OAuth app credentials.
+
+### Patch changes
+
+- Fixed built-in automation destination pickers (such as Security Auditor) snapping back to Default when Slack, Discord, or Email was chosen and no default channel existed. The picker now stays on the chosen provider and shows its channel or address selector.
+- Fixed Linear setup stopping after the OAuth app credentials were saved, which left Linear unconnected on the Integrations page until it was selected again. When Linear is not connected yet, the setup dialog's button now reads Save and connect and continues straight into authorizing the Linear workspace.
+
+## 1.25.1 (2026-12-08)
+
+Roomote 1.25.1 strengthens automatic tool setup for task checkouts and updates runtime dependencies to address security advisories.
+
+### Highlights
+
+- Prevent automatic repository-selected tool installation in pull-request, commit-pinned, and task-selected non-default checkouts while keeping administrator-selected workspace tools available.
+- Keep tool-configuration safeguards across task resumptions and prevent branch switches from implicitly installing new tools.
+- Update websocket, HTML-sanitization, XML-parsing, scheduling, and HTTP dependencies with security fixes.
+
+### Patch changes
+
+- Updated `ws`, `dompurify`, and `fast-xml-parser` to patched releases for recently disclosed advisories, including a websocket ping-flood memory exhaustion issue.
+- Keep task setup from automatically loading or installing repository-selected tools in pull-request, commit-pinned, and task-selected non-default checkouts, while retaining administrator-selected workspace tools and the original safeguards when tasks resume. Implicit mise tool installation is disabled for every run, so switching branches cannot silently install new tools; commands explicitly run by an agent can still execute repository code.
+
+## 1.25.0 (2026-11-24)
+
+Roomote 1.25.0 lets you run tasks through custom Responses API gateways with native streaming and tool calling.
+
+### Highlights
+
+- Choose Responses API for an OpenAI-compatible connection in Models settings or first-run setup; no translation proxy is needed.
+- Existing connections keep Chat Completions by default, and changing protocols preserves connection and model IDs.
+
+### Minor changes
+
+- OpenAI-compatible connections now support a per-connection choice of Chat Completions or Responses API, including native streaming function calls and tool-output continuation for Responses-only gateways without a translation proxy. Choose the protocol in Models settings or first-run setup; existing connections keep Chat Completions, and connection and model IDs stay unchanged. Thanks to @Jianxiong-voidtech for reporting [#3727](https://github.com/RooCodeInc/Roomote/issues/3727).
+
+## 1.24.0 (2026-11-22)
+
+Roomote 1.24.0 adds GPT-6.2 models, upgrades Jira connectivity, and strengthens account security.
+
+### Highlights
+
+- Choose GPT-6.2 Sol or Astra, including Fast mode on ChatGPT Subscription, without changing existing model selections.
+- Jira now uses Atlassian MCP v2. **After upgrading, an admin must reconnect Jira and grant fresh consent.**
+- Account security updates harden OAuth verification and email-change links. Sign in normally if you open an email-change verification link without an active session.
+
+### Minor changes
+
+- GPT-6.2 Sol and GPT-6.2 Astra are available in the curated model catalog through supported inference providers, with Fast mode for both on ChatGPT Subscription. Enable them in Models settings and select them for a role, session, or task; existing defaults, presets, and saved mappings stay unchanged. Thanks to @pridemusvaire for proposing and contributing this improvement in [#3731](https://github.com/RooCodeInc/Roomote/issues/3731).
+
+### Patch changes
+
+- Security updates harden OAuth email-verification checks and prevent stale email-change links from affecting a different account after an address is reused. Email-change verification links no longer automatically sign you in; use normal sign-in if you open one without an active session.
+- Jira now uses Atlassian MCP v2 with read-only Jira access and reliable tool catalog initialization and pagination. Saved tool restrictions and approval requirements carry across renamed tools. After upgrading, a deployment admin must reconnect Jira from Integrations and complete fresh Atlassian consent; existing v1 credentials do not carry over.
+
 ## 1.23.0 (2026-11-17)
 
 Roomote 1.23.0 stops self-hosted deployments from sending analytics to the Roomote team.

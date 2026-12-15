@@ -1,12 +1,16 @@
+import { delimiter } from 'node:path';
+
 import { TRPCError } from '@trpc/server';
 
 import { sdk } from '@roomote/sdk/client';
 import { resolveTaskWorkspace } from '@roomote/types';
 
+import { resolveRuntimePathsForWorker } from '../../commands/setup/workspace/shared';
 import { injectEnvVars } from '../../commands/utils/env-vars';
 import type { WorkerEnv } from '../../env';
 import { runUnlessCredentialWriteBarrier } from '../../lib';
 import { publishTaskSecrets } from '../../lib/task-secrets';
+import { ignoreRepositoryToolConfig } from '../../workspace/tool-config-policy';
 
 import type { Harness } from '../lib/harness';
 import { publicProcedure } from '../trpc';
@@ -56,9 +60,26 @@ export async function applyDeploymentEnvVarsReload(input: {
   const nextRuntimeEnv: Record<string, string> = {
     ...freshEnvVars,
     ...workerEnv.buildCredentialEgressClientEnv(),
+    MISE_AUTO_INSTALL: 'false',
   };
-  const isEnvironmentWorkspace =
-    resolveTaskWorkspace(taskRun.payload).type === 'environment';
+  const workspace = resolveTaskWorkspace(taskRun.payload);
+  const isEnvironmentWorkspace = workspace.type === 'environment';
+  const workspaceRoot = resolveRuntimePathsForWorker().workspaceReposDir;
+  const existingIgnoredPaths =
+    workerEnv.buildUserFacingEnv().MISE_IGNORED_CONFIG_PATHS;
+  // Carry forward only checkout guards. Other ignored paths come from the
+  // deployment and follow its fresh value, so removing one takes effect.
+  for (const path of existingIgnoredPaths?.split(delimiter) ?? []) {
+    if (path.startsWith(`${workspaceRoot}/`)) {
+      ignoreRepositoryToolConfig(nextRuntimeEnv, path);
+    }
+  }
+  const toolConfigGuardEnv = {
+    ...(nextRuntimeEnv.MISE_IGNORED_CONFIG_PATHS
+      ? { MISE_IGNORED_CONFIG_PATHS: nextRuntimeEnv.MISE_IGNORED_CONFIG_PATHS }
+      : {}),
+    MISE_AUTO_INSTALL: 'false',
+  };
 
   // A variable added mid-task (`request_environment_variables`) is a secret
   // the agent can see as soon as it is in the shell env, so it is masked first:
@@ -73,11 +94,12 @@ export async function applyDeploymentEnvVarsReload(input: {
     syncSourceControlTokenFiles: false,
     omitInheritedModelRuntimeEnvFromShell: isEnvironmentWorkspace,
     explicitShellEnvVars: isEnvironmentWorkspace
-      ? workerEnv.getUserEnv()
+      ? { ...workerEnv.getUserEnv(), ...toolConfigGuardEnv }
       : undefined,
   });
 
   workerEnv.setRuntimeEnv(nextRuntimeEnv);
+  workerEnv.addUserEnv(toolConfigGuardEnv);
 
   const currentCommandEnv = harness.getCommandEnv?.() ?? {};
   const baseCommandEnv = omitKeys(

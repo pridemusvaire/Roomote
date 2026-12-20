@@ -472,6 +472,30 @@ describe('Env', () => {
     expect(env.DEFAULT_COMPUTE_PROVIDER).toBe('box');
   });
 
+  it('treats blank compose values for the review-sync model keys as unset', () => {
+    const env = createRoomoteEnv({
+      ...process.env,
+      R_CODE_REVIEW_SYNC_MODEL: '',
+      R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT: '',
+    });
+
+    expect(env.R_CODE_REVIEW_SYNC_MODEL).toBeUndefined();
+    expect(env.R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT).toBeUndefined();
+  });
+
+  it('accepts explicit review-sync model overrides', () => {
+    const env = createRoomoteEnv({
+      ...process.env,
+      R_CODE_REVIEW_SYNC_MODEL: 'openrouter/anthropic/claude-sonnet-5',
+      R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT: 'medium',
+    });
+
+    expect(env.R_CODE_REVIEW_SYNC_MODEL).toBe(
+      'openrouter/anthropic/claude-sonnet-5',
+    );
+    expect(env.R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT).toBe('medium');
+  });
+
   it('accepts explicit model config overrides', () => {
     const env = createRoomoteEnv({
       ...process.env,

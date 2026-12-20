@@ -646,6 +646,32 @@ describe('resolveEffectiveModelRuntimeEnv', () => {
     });
   });
 
+  it('forwards the provider key of the review-sync model when it differs from the role models', async () => {
+    mockDeploymentSettingsFindFirst.mockResolvedValue({
+      runtimeModelConfig: {
+        roomoteModel: 'openrouter/openai/gpt-5.4',
+        roomoteSmallModel: null,
+        roomoteVisionModel: null,
+        roomoteCodeReviewModel: 'openrouter/z-ai/glm-5.2',
+      },
+    });
+
+    const env = await resolveEffectiveModelRuntimeEnv({
+      runtimeEnv: {
+        R_CODE_REVIEW_SYNC_MODEL: 'anthropic/claude-sonnet-5',
+      },
+      deploymentEnvVars: {
+        OPENROUTER_API_KEY: 'sk-openrouter',
+        ANTHROPIC_API_KEY: 'sk-anthropic',
+      },
+    });
+
+    expect(env).toMatchObject({
+      OPENROUTER_API_KEY: 'sk-openrouter',
+      ANTHROPIC_API_KEY: 'sk-anthropic',
+    });
+  });
+
   it('prefers the R_EXPLORE_MODEL env var over the persisted explore model', async () => {
     mockDeploymentSettingsFindFirst.mockResolvedValue({
       runtimeModelConfig: {

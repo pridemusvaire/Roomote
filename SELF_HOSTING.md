@@ -403,6 +403,18 @@ review flows fall back to the default coding model:
 R_CODE_REVIEW_MODEL=openrouter/openai/gpt-5.6-sol
 ```
 
+Set `R_CODE_REVIEW_SYNC_MODEL` (and optionally
+`R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT`) to run review-sync tasks, the
+re-reviews after new commits that read only the delta, on a cheaper model than
+the initial review. They are environment-only (there is no Settings page
+equivalent), and each falls back to its `R_CODE_REVIEW_MODEL` counterpart when
+unset:
+
+```sh
+R_CODE_REVIEW_SYNC_MODEL=openrouter/anthropic/claude-sonnet-5
+R_CODE_REVIEW_SYNC_MODEL_REASONING_EFFORT=medium
+```
+
 Set `R_EXPLORE_MODEL` when read-only codebase exploration through the
 OpenCode `explore` subagent should use a different model from the active coding
 model. When unset, exploration falls back to the task's active coding model:

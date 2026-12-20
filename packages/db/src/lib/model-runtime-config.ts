@@ -566,6 +566,8 @@ async function resolveModelRuntimeEnv(
       (role) =>
         !inferenceGateway || TASK_MODEL_ROLE_DESCRIPTORS[role].includeInSandbox,
     ).map((role) => resolvedFallbacks[role]?.modelId),
+    // Review-sync runs use their own model, which may sit on another provider.
+    normalizeConfiguredValue(runtimeEnv.R_CODE_REVIEW_SYNC_MODEL),
   ];
   const providerKeyNames = resolveProviderKeyNames({
     runtimeRoomoteModelEnvKeys: configuredRoomoteModelEnvKeys,

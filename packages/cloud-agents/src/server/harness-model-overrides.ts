@@ -14,6 +14,11 @@ import {
 
 import { DEFAULT_STANDARD_TASK_MODEL } from '../task-runtime-defaults';
 
+import {
+  type CodeReviewSyncSettings,
+  withCodeReviewSyncSettings,
+} from './code-review-sync-settings';
+
 function isConfiguredModelId(
   value: string | null | undefined,
 ): value is string {
@@ -157,7 +162,7 @@ function applyOverrideTaskReasoningEffort<T extends TaskSpec>(
   };
 }
 
-export function resolveEffectiveHarnessModelState<T extends TaskSpec>(options: {
+type HarnessModelStateOptions<T extends TaskSpec> = {
   task: T;
   targetHarness: CodingHarness;
   isSnapshotResume: boolean;
@@ -167,7 +172,13 @@ export function resolveEffectiveHarnessModelState<T extends TaskSpec>(options: {
   deploymentCodeReviewModelId?: string | null;
   deploymentCodeReviewReasoningEffort?: ReasoningEffort | null;
   deploymentCodingReasoningEffort?: ReasoningEffort | null;
-}): { task: T; model: string } {
+  deploymentCodeReviewSync?: CodeReviewSyncSettings | null;
+};
+
+export function resolveEffectiveHarnessModelState<T extends TaskSpec>(
+  rawOptions: HarnessModelStateOptions<T>,
+): { task: T; model: string } {
+  const options = withCodeReviewSyncSettings(rawOptions);
   const shouldReuseSourceHarnessModelOverrides =
     options.isSnapshotResume && Boolean(options.sourceRunHarnessModelOverrides);
 
@@ -236,9 +247,19 @@ export function resolveEffectiveHarnessModelState<T extends TaskSpec>(options: {
     isCodeReviewTaskType(options.task.type) && resolvedCodeReviewModelId
       ? resolvedCodeReviewModelId
       : defaultTaskModelId;
-  const nextTask = applyHarnessModelOverrides(options.task, {
+  const appliedTask = applyHarnessModelOverrides(options.task, {
     'opencode-server': taskModelId,
   });
+  // The worker only applies the code review effort configured for the code
+  // review model, so a sync-specific model or effort has to be stamped on the
+  // task, or it would run with no reasoning level at all.
+  const nextTask =
+    options !== rawOptions && isCodeReviewTaskType(options.task.type)
+      ? applyOverrideTaskReasoningEffort(appliedTask, {
+          ...options,
+          isCodeReviewTask: true,
+        })
+      : appliedTask;
 
   return {
     task: nextTask,

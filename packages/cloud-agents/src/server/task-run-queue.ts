@@ -95,6 +95,10 @@ import {
   findLatestGithubIdentityForUser,
   type MatchedHumanActor,
 } from './commit-author';
+import {
+  type CodeReviewSyncSettings,
+  readCodeReviewSyncEnv,
+} from './code-review-sync-settings';
 import { resolveEffectiveHarnessModelState } from './harness-model-overrides';
 import {
   generateLlmTaskTitle,
@@ -453,6 +457,7 @@ type ResolvedHarnessSelection = {
   deploymentCodingReasoningEffort?:
     | import('@roomote/types').ReasoningEffort
     | null;
+  deploymentCodeReviewSync?: CodeReviewSyncSettings;
 };
 
 const DEFAULT_DEPLOYMENT_ID = 'default';
@@ -541,6 +546,7 @@ async function resolveRequestedHarness(
     deploymentCodingReasoningEffort: resolveCodingReasoningEffort(
       deploymentModelConfig,
     ),
+    deploymentCodeReviewSync: readCodeReviewSyncEnv(),
   };
 }
 
@@ -1630,6 +1636,7 @@ async function enqueueFreshLaunch(
         resolvedHarness.deploymentCodeReviewReasoningEffort ?? null,
       deploymentCodingReasoningEffort:
         resolvedHarness.deploymentCodingReasoningEffort ?? null,
+      deploymentCodeReviewSync: resolvedHarness.deploymentCodeReviewSync,
     });
 
   const repositoryName = taskWithHarnessOverrides.payload.repo || null;
@@ -2632,6 +2639,7 @@ export async function enqueueTaskRelaunch(
       resolvedHarness.deploymentCodeReviewReasoningEffort ?? null,
     deploymentCodingReasoningEffort:
       resolvedHarness.deploymentCodingReasoningEffort ?? null,
+    deploymentCodeReviewSync: resolvedHarness.deploymentCodeReviewSync,
   });
 
   const resolvedTaskPolicy = resolveTaskRuntimePolicy({
@@ -3023,6 +3031,7 @@ async function enqueueSnapshotResume(
       resolvedHarness.deploymentCodeReviewReasoningEffort ?? null,
     deploymentCodingReasoningEffort:
       resolvedHarness.deploymentCodingReasoningEffort ?? null,
+    deploymentCodeReviewSync: resolvedHarness.deploymentCodeReviewSync,
   });
 
   const targetComputeProvider =

@@ -31,6 +31,7 @@ import {
 } from '../pull-request-fact-sync';
 import { pickHostScopedRepository, toHostFromUrl } from '../utils';
 import { getGitLabAutomationTargets } from './getGitLabAutomationTargets';
+import { isMergeRequestPushUnchanged } from './isMergeRequestPushUnchanged';
 import type { GitLabMergeRequestWebhook } from './types';
 
 function getMergeRequestHeadSha(payload: GitLabMergeRequestWebhook): string {
@@ -235,6 +236,20 @@ export async function handleGitLabMergeRequest(
         message: 'GitLab MR head SHA already has an active review job.',
       };
     }
+  }
+
+  if (
+    taskType === TaskPayloadKind.GithubPrReviewSync &&
+    (await isMergeRequestPushUnchanged(payload, headSha))
+  ) {
+    console.log(
+      `[handleGitLabMergeRequest] ${repoFullName}!${mergeRequest.iid} -> skip_unchanged_diff (head: ${headSha})`,
+    );
+
+    return {
+      status: 'ok',
+      message: 'GitLab MR push did not change the merge request diff.',
+    };
   }
 
   const mrAuthorId =

@@ -8,6 +8,7 @@ const {
   mockScheduleSourceControlPullRequestFactSync,
   mockFindActiveGitHubPrReviewTask,
   mockGetPrOriginFastAgentParent,
+  mockIsMergeRequestPushUnchanged,
 } = vi.hoisted(() => ({
   mockEnqueueTask: vi.fn(),
   mockGetGitLabAutomationTargets: vi.fn(),
@@ -18,6 +19,7 @@ const {
   mockScheduleSourceControlPullRequestFactSync: vi.fn(),
   mockFindActiveGitHubPrReviewTask: vi.fn(),
   mockGetPrOriginFastAgentParent: vi.fn(),
+  mockIsMergeRequestPushUnchanged: vi.fn(),
 }));
 
 vi.mock('@roomote/cloud-agents/server', () => ({
@@ -63,6 +65,10 @@ vi.mock('../../pull-request-fact-sync', () => ({
     mockScheduleSourceControlPullRequestFactSync,
   toValidDate: (value: string | null | undefined) =>
     value ? new Date(value.replace(' UTC', 'Z').replace(' ', 'T')) : null,
+}));
+
+vi.mock('../isMergeRequestPushUnchanged', () => ({
+  isMergeRequestPushUnchanged: mockIsMergeRequestPushUnchanged,
 }));
 
 vi.mock('../getGitLabAutomationTargets', () => ({
@@ -111,6 +117,8 @@ describe('handleGitLabMergeRequest', () => {
     mockFindActiveGitHubPrReviewTask.mockReset();
     mockGetPrOriginFastAgentParent.mockReset();
     mockGetPrOriginFastAgentParent.mockResolvedValue(null);
+    mockIsMergeRequestPushUnchanged.mockReset();
+    mockIsMergeRequestPushUnchanged.mockResolvedValue(false);
 
     mockRepositoriesFindFirst.mockResolvedValue({
       id: 'repo-row-1',
@@ -355,6 +363,68 @@ describe('handleGitLabMergeRequest', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  describe('pushes that leave the merge request diff unchanged', () => {
+    it('skips the sync review and does not enqueue', async () => {
+      mockIsMergeRequestPushUnchanged.mockResolvedValue(true);
+      const payload = makePayload('update', { oldrev: 'oldsha' });
+
+      const result = await handleGitLabMergeRequest(payload);
+
+      expect(result).toEqual({
+        status: 'ok',
+        message: 'GitLab MR push did not change the merge request diff.',
+      });
+      expect(mockIsMergeRequestPushUnchanged).toHaveBeenCalledWith(
+        payload,
+        'abc123',
+      );
+      expect(mockEnqueueTask).not.toHaveBeenCalled();
+    });
+
+    it('still enqueues the sync review when the diff changed', async () => {
+      mockIsMergeRequestPushUnchanged.mockResolvedValue(false);
+
+      await handleGitLabMergeRequest(
+        makePayload('update', { oldrev: 'oldsha' }),
+      );
+
+      expect(mockEnqueueTask).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['open', 'reopen'])(
+      'never skips the first review on %s',
+      async (action) => {
+        mockIsMergeRequestPushUnchanged.mockResolvedValue(true);
+
+        await handleGitLabMergeRequest(makePayload(action));
+
+        expect(mockIsMergeRequestPushUnchanged).not.toHaveBeenCalled();
+        expect(mockEnqueueTask).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('does not call GitLab when review on commit is off', async () => {
+      mockGetGitLabAutomationTargets.mockResolvedValue({
+        status: 'ok',
+        targets: [
+          {
+            id: 'gitlab:pr_review:repo-1',
+            settings: { reviewOnCommit: false },
+            repo: { id: 'repo-1', host: null },
+            repositoryIds: ['repo-1'],
+            userId: 'user-1',
+          },
+        ],
+      });
+
+      await handleGitLabMergeRequest(
+        makePayload('update', { oldrev: 'oldsha' }),
+      );
+
+      expect(mockIsMergeRequestPushUnchanged).not.toHaveBeenCalled();
+    });
   });
 
   it('skips enqueuing a sync review when an active review already exists for the head SHA', async () => {

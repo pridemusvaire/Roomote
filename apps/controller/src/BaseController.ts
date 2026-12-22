@@ -48,6 +48,7 @@ import {
   getTaskRunErrorCode,
 } from './compute-providers/docker-sandbox-security';
 import { resolveFromWorkspaceRoot } from './repo-paths';
+import { WorkerCapGate } from './worker-cap-gate';
 import { findPersistedWorkerBootstrapRestarts } from './worker-bootstrap-restarts';
 
 type WorkerBootstrapExitDisposition = 'ignore' | 'restart' | 'failed';
@@ -175,6 +176,8 @@ export abstract class BaseController {
   /** Track in-flight spawn operations by run ID. */
   private inFlightSpawns = new Map<number, Promise<void>>();
 
+  private readonly workerCapGate = new WorkerCapGate();
+
   /** Bootstrap retries waiting for a spawn slot or the previous spawn unwind. */
   private pendingWorkerBootstrapRestarts = new Map<number, TaskRun>();
 
@@ -275,6 +278,12 @@ export abstract class BaseController {
         }
 
         if (this.inFlightSpawns.size >= this.MAX_CONCURRENT_SPAWNS) {
+          await new Promise((resolve) => setTimeout(resolve, 1_000));
+          continue;
+        }
+
+        // Below pending bootstrap restarts, which already own a slot.
+        if (await this.workerCapGate.isFull([...this.inFlightSpawns.keys()])) {
           await new Promise((resolve) => setTimeout(resolve, 1_000));
           continue;
         }

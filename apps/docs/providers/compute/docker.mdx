@@ -38,6 +38,8 @@ DOCKER_WORKER_PLATFORM=linux/amd64
 DOCKER_WORKER_NETWORK=roomote_worker
 DOCKER_WORKER_RELEASE_PATH=/roomote/releases/worker-current.tar.gz
 DOCKER_WORKER_CPU_LIMIT=2
+# Optional: cap on workers running at once; extra runs wait. Unset: no cap
+DOCKER_WORKER_MAX_ACTIVE=4
 DOCKER_WORKER_MEMORY_LIMIT=4g
 DOCKER_TASK_DAEMON_MEMORY_LIMIT=8g
 DOCKER_WORKER_PIDS_LIMIT=512

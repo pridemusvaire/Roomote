@@ -258,6 +258,21 @@ describe('Env', () => {
     ).toBe(true);
   });
 
+  it('leaves the Docker active worker cap off unless set to a positive integer', () => {
+    const cap = (value: string | undefined) =>
+      createRoomoteEnv({
+        ...productionCoreEnv,
+        DOCKER_WORKER_MAX_ACTIVE: value,
+      }).DOCKER_WORKER_MAX_ACTIVE;
+
+    expect(cap(undefined)).toBeUndefined();
+    // Compose passes an unset variable through as an empty string.
+    expect(cap('')).toBeUndefined();
+    expect(cap('3')).toBe(3);
+    expect(() => cap('0')).toThrow();
+    expect(() => cap('1.5')).toThrow();
+  });
+
   it('defaults webhook retention to three days and accepts an override', () => {
     const runtimeEnv = { ...process.env };
     delete runtimeEnv.SKIP_ENV_VALIDATION;

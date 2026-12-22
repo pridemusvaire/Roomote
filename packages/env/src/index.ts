@@ -108,6 +108,8 @@ const serverSchema = {
   DOCKER_WORKER_NETWORK: z.string().min(1).optional(),
   DOCKER_WORKER_RELEASE_PATH: z.string().min(1).optional(),
   DOCKER_WORKER_CPU_LIMIT: z.coerce.number().positive().default(2),
+  // Cap on Docker task workers running at once. Unset means no cap.
+  DOCKER_WORKER_MAX_ACTIVE: z.coerce.number().int().positive().optional(),
   DOCKER_WORKER_MEMORY_LIMIT: dockerSize().default('4g'),
   DOCKER_TASK_DAEMON_MEMORY_LIMIT: dockerSize().default('8g'),
   // Headroom for browser-driving tasks: a Chrome process tree plus the
@@ -644,6 +646,8 @@ const OVERRIDE_KEYS = new Set(['NODE_ENV', 'APP_ENV', 'SLACK_API_TIMEOUT_MS']);
 
 const OPTIONAL_NON_EMPTY_KEYS = new Set([
   'DOCKER_WORKER_IMAGE',
+  // Compose passes `${DOCKER_WORKER_MAX_ACTIVE:-}`; empty means "no cap".
+  'DOCKER_WORKER_MAX_ACTIVE',
   // Compose passes `${ENCRYPTION_KEY_PREVIOUS:-}`; empty means "no rotation".
   'ENCRYPTION_KEY_PREVIOUS',
   // Compose passes `${BETTER_AUTH_SECRET:-}`; empty means "use the fallback".

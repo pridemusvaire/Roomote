@@ -8,9 +8,10 @@ import {
 } from './merge-request-diff-fingerprint';
 
 /**
- * True when a push left the merge request's own diff unchanged, such as a
- * merge of the target branch into the source branch with no conflict edits,
- * so a re-review would see the same change it already reviewed.
+ * True when the merge request's own diff is the same at two heads, such as
+ * before and after a merge of the target branch into the source branch with
+ * no conflict edits. Whether the earlier head was reviewed is the caller's
+ * to know.
  *
  * Answers `false` whenever it cannot be certain (a version missing, a diff
  * too large to render, no token): the caller then reviews. Transport errors
